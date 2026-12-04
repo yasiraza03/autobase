@@ -242,7 +242,17 @@ export async function commitImport(tx: Tx, ctx: ServiceContext, jobId: string) {
       await tx.transaction(async (sp) => {
         if (entity === "products") {
           if (row.status === "duplicate" && row.duplicateOf) {
-            await updateProduct(sp, ctx, row.duplicateOf.id, { costPrice: "0", ...row.data });
+            // Start from the stored product so columns missing from the file keep their values.
+            const [cur] = await sp.select().from(products).where(and(eq(products.tenantId, ctx.tenantId), eq(products.id, row.duplicateOf.id)));
+            if (!cur) throw new NotFoundError("Product to update no longer exists.");
+            const base = {
+              sku: cur.sku, name: cur.name, partId: cur.partId ?? undefined, categoryId: cur.categoryId ?? undefined, brandId: cur.brandId ?? undefined,
+              manufacturer: cur.manufacturer ?? undefined, oemNumber: cur.oemNumber ?? undefined, aftermarketNumber: cur.aftermarketNumber ?? undefined,
+              barcode: cur.barcode ?? undefined, unit: cur.unit, costPrice: cur.costPrice, retailPrice: cur.retailPrice, wholesalePrice: cur.wholesalePrice ?? undefined,
+              taxPercent: cur.taxRateBps / 100, minStock: cur.minStock, maxStock: cur.maxStock ?? undefined, defaultSupplierId: cur.defaultSupplierId ?? undefined,
+              condition: cur.condition, grade: cur.grade, description: cur.description ?? undefined, isActive: cur.isActive,
+            };
+            await updateProduct(sp, ctx, row.duplicateOf.id, { ...base, ...(row.data.brandName ? { brandId: undefined } : {}), ...row.data });
             row.result = "updated";
           } else {
             await createProduct(sp, ctx, { costPrice: "0", ...row.data });

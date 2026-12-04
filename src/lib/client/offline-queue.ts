@@ -26,6 +26,8 @@ export type QueuedSale = {
   saleNumber?: string | null;
   stockConflict?: boolean;
   syncedAt?: string | null;
+  /** Rung up while the server was unreachable: synced with X-Offline. */
+  offline: boolean;
 };
 
 export type CatalogSnapshot = { key: string; savedAt: string; products: unknown[]; methods: unknown[] };
@@ -99,10 +101,49 @@ export function subscribeQueue(cb: () => void): () => void {
   };
 }
 
-export async function enqueueSale(sale: Omit<QueuedSale, "status" | "attempts" | "createdAt">): Promise<void> {
-  const row: QueuedSale = { ...sale, status: "pending", attempts: 0, createdAt: new Date().toISOString() };
+export async function enqueueSale(sale: Omit<QueuedSale, "status" | "attempts" | "createdAt" | "offline">): Promise<QueuedSale> {
+  const row: QueuedSale = { ...sale, status: "pending", attempts: 0, createdAt: new Date().toISOString(), offline: !navigator.onLine };
   await tx(SALES, "readwrite", (s) => s.put(row));
   notify();
+  return row;
+}
+
+type ServerSale = { id: string; number: string; total: string; paidTotal: string; stockConflict: boolean; origin: string };
+export type SubmitOutcome =
+  | { kind: "synced"; sale: ServerSale }
+  | { kind: "rejected"; message: string; fieldErrors?: Record<string, string[]> }
+  | { kind: "queued"; reason: string };
+
+/**
+ * Write the sale to the device queue first (so a crash can't lose it), then
+ * try to post it right away. A definite rejection removes it from the queue
+ * and is shown to the cashier, who still has the cart; a network failure
+ * keeps it queued as an offline sale.
+ */
+export async function submitSale(sale: Omit<QueuedSale, "status" | "attempts" | "createdAt" | "offline">): Promise<SubmitOutcome> {
+  const row = await enqueueSale(sale);
+  if (row.offline) return { kind: "queued", reason: "You're offline." };
+  try {
+    const res = await fetch("/api/v1/sales", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...row.payload, tenantId: row.tenantId, idempotencyKey: row.idempotencyKey }),
+    });
+    const json = (await res.json().catch(() => null)) as { data?: { sale: ServerSale }; error?: { message: string; fieldErrors?: Record<string, string[]> } } | null;
+    if (res.ok && json?.data) {
+      await update(row.idempotencyKey, { status: "synced", saleId: json.data.sale.id, saleNumber: json.data.sale.number, stockConflict: json.data.sale.stockConflict, syncedAt: new Date().toISOString(), attempts: 1 });
+      return { kind: "synced", sale: json.data.sale };
+    }
+    if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
+      await removeQueuedSale(row.idempotencyKey);
+      return { kind: "rejected", message: json?.error?.message ?? `The server refused this sale (${res.status}).`, fieldErrors: json?.error?.fieldErrors };
+    }
+    await update(row.idempotencyKey, { offline: true, attempts: 1, lastError: json?.error?.message ?? `Server unavailable (${res.status})` });
+    return { kind: "queued", reason: "The server is unavailable." };
+  } catch {
+    await update(row.idempotencyKey, { offline: true, attempts: 1, lastError: "Network unavailable" });
+    return { kind: "queued", reason: "The connection dropped." };
+  }
 }
 
 export async function listQueuedSales(): Promise<QueuedSale[]> {
@@ -162,8 +203,8 @@ export function syncQueue(tenantId: string): Promise<SyncOutcome> {
       try {
         const res = await fetch("/api/v1/sales", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Offline": "1" },
-          body: JSON.stringify({ ...row.payload, tenantId: row.tenantId, idempotencyKey: row.idempotencyKey, clientCreatedAt: row.createdAt }),
+          headers: { "Content-Type": "application/json", ...(row.offline ? { "X-Offline": "1" } : {}) },
+          body: JSON.stringify({ ...row.payload, tenantId: row.tenantId, idempotencyKey: row.idempotencyKey, ...(row.offline ? { clientCreatedAt: row.createdAt } : {}) }),
         });
         const json = (await res.json().catch(() => null)) as { data?: { sale: { id: string; number: string; stockConflict: boolean } }; error?: { message: string } } | null;
         if (res.ok && json?.data) {

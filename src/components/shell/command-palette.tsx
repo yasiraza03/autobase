@@ -11,7 +11,7 @@ type Item = { id: string; group: string; label: string; meta?: string; href: str
 const ACTIONS: { label: string; href: string; permission: string; keywords: string }[] = [
   { label: "New sale", href: "/pos", permission: "sales.create", keywords: "sell checkout invoice" },
   { label: "Add product", href: "/products/new", permission: "products.manage", keywords: "create item sku" },
-  { label: "Import products from CSV", href: "/products/import", permission: "products.import", keywords: "upload spreadsheet excel" },
+  { label: "Import products from CSV", href: "/imports?entity=products", permission: "products.import", keywords: "upload spreadsheet excel" },
   { label: "Adjust stock", href: "/inventory/adjust", permission: "inventory.adjust", keywords: "opening damage correction" },
   { label: "Transfer stock", href: "/inventory/transfers/new", permission: "inventory.transfer", keywords: "move warehouse branch" },
   { label: "New purchase order", href: "/purchases/new", permission: "purchases.manage", keywords: "po supplier order" },

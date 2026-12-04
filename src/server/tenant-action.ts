@@ -51,3 +51,16 @@ export async function tenantVoid(permission: Permission | undefined, fn: (tx: Tx
   const state = await tenantAction(permission, fn);
   if (!state.ok) throw new Error(state.message ?? "The action failed.");
 }
+
+/** Collect `items.N.field` inputs into an array of objects, in index order. */
+export function lines(form: FormData, prefix = "items"): Record<string, string>[] {
+  const out = new Map<number, Record<string, string>>();
+  const re = new RegExp(`^${prefix}\\.(\\d+)\\.(\\w+)$`);
+  for (const [key, value] of form.entries()) {
+    const m = key.match(re);
+    if (!m || typeof value !== "string") continue;
+    const i = Number(m[1]);
+    out.set(i, { ...(out.get(i) ?? {}), [m[2]]: value });
+  }
+  return [...out.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+}
