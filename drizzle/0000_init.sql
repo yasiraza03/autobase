@@ -30,6 +30,7 @@ CREATE TABLE "audit_logs" (
 	"actor_user_id" uuid,
 	"action" text NOT NULL,
 	"entity_type" text,
+	
 	"entity_id" text,
 	"summary" text,
 	"data" jsonb,
