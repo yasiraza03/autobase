@@ -1,26 +1,164 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Theme is chosen by data-theme on <html>, set before first paint by an inline script. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --surface-3: #e7eaef;
+  --border: #e1e5eb;
+  --border-strong: #c9cfd8;
+  --fg: #0f1720;
+  --fg-muted: #4f5b6b;
+  --fg-subtle: #7b8696;
+  --accent: #d9480f;
+  --accent-hover: #c2410c;
+  --accent-fg: #ffffff;
+  --accent-soft: #fff1e8;
+  --ink: #111827;
+  --ink-fg: #ffffff;
+  --success: #0f7a4c;
+  --success-soft: #e6f6ee;
+  --warning: #a15c00;
+  --warning-soft: #fdf3e1;
+  --danger: #c0262d;
+  --danger-soft: #fdecec;
+  --info: #1d5fd1;
+  --info-soft: #e9f0fd;
+  --focus: #f97316;
+  --shadow: 0 1px 2px rgb(15 23 32 / 0.05), 0 1px 1px rgb(15 23 32 / 0.03);
+  --shadow-lg: 0 12px 32px -8px rgb(15 23 32 / 0.18), 0 2px 6px rgb(15 23 32 / 0.06);
+  --chart-1: #d9480f;
+  --chart-2: #1d5fd1;
+  --chart-3: #0f7a4c;
+  --chart-4: #7c3aed;
+  --chart-5: #a15c00;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0f14;
+  --surface: #11161d;
+  --surface-2: #171d26;
+  --surface-3: #1f2733;
+  --border: #232c38;
+  --border-strong: #334050;
+  --fg: #e7ebf0;
+  --fg-muted: #a3adbb;
+  --fg-subtle: #758194;
+  --accent: #fb7a3c;
+  --accent-hover: #fd915b;
+  --accent-fg: #1a0b03;
+  --accent-soft: #2a1710;
+  --ink: #e7ebf0;
+  --ink-fg: #0b0f14;
+  --success: #3ccf8e;
+  --success-soft: #0f2a1f;
+  --warning: #f2b44b;
+  --warning-soft: #2b2110;
+  --danger: #f2686d;
+  --danger-soft: #2d1416;
+  --info: #6aa1ff;
+  --info-soft: #121f36;
+  --focus: #fb923c;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+  --chart-1: #f06a2a;
+  --chart-2: #5a93f5;
+  --chart-3: #3ccf8e;
+  --chart-4: #b694ff;
+  --chart-5: #f2b44b;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-ink: var(--ink);
+  --color-ink-fg: var(--ink-fg);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Nastaliq Urdu", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --shadow-card: var(--shadow);
+  --shadow-pop: var(--shadow-lg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 25%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+  [hidden] {
+    display: none !important;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .no-print {
+    display: none !important;
+  }
 }

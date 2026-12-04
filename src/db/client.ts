@@ -40,6 +40,11 @@ export async function createDb(options: { url?: string; pgliteDir?: string } = {
   const { pg_trgm } = await import("@electric-sql/pglite/contrib/pg_trgm");
   const { drizzle } = await import("drizzle-orm/pglite");
   const dir = options.pgliteDir ?? process.env.PGLITE_DIR ?? "./.data/pglite";
+  if (dir !== "memory://") {
+    const { mkdirSync } = await import("node:fs");
+    const { dirname, resolve } = await import("node:path");
+    mkdirSync(dirname(resolve(dir)), { recursive: true });
+  }
   const client = dir === "memory://" ? new PGlite({ extensions: { pg_trgm } }) : new PGlite(dir, { extensions: { pg_trgm } });
   await client.waitReady;
   const db: Db = drizzle(client, { schema });

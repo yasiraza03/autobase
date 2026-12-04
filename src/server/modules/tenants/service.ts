@@ -11,7 +11,7 @@ import { appUrl, sendMail } from "@/server/mail";
 import { assignableRoles, ROLES, type Role } from "@/server/permissions";
 import { assertCan, type ServiceContext } from "@/server/authz";
 
-export const ONBOARDING_STEPS = ["business", "details", "configuration", "team", "checklist"] as const;
+export const ONBOARDING_STEPS = ["business", "details", "configuration", "payments", "team", "checklist"] as const;
 
 function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
   const r = schema.safeParse(input);
