@@ -1,0 +1,128 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Pencil, ShoppingCart } from "lucide-react";
+import { withTenant } from "@/db/tenant";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/field";
+import { ActionForm, SubmitButton } from "@/components/ui/form-client";
+import { DescList, Money, Notice, PageHeader, Stat } from "@/components/ui/misc";
+import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
+import { PaymentForm } from "@/components/parties/party-form";
+import { Statement } from "@/components/parties/statement";
+import { CUSTOMER_TYPES } from "@/components/domain/labels";
+import { formatDateTime } from "@/lib/dates";
+import { can, requireTenant } from "@/server/context";
+import { getCustomer } from "@/server/modules/parties/service";
+import { customerStatement } from "@/server/modules/finance/ledger";
+import { listSales } from "@/server/modules/sales/service";
+import { listPaymentMethods } from "@/server/modules/tenants/service";
+import { addVehicleAction, customerPaymentAction } from "../actions";
+
+export const metadata: Metadata = { title: "Customer" };
+
+export default async function CustomerPage({ params, searchParams }: PageProps<"/customers/[id]">) {
+  const ctx = await requireTenant("customers.view");
+  const { id } = await params;
+  const sp = await searchParams;
+  const tz = ctx.settings.timezone;
+  const data = await withTenant(ctx, async (tx) => {
+    const customer = await getCustomer(tx, ctx, id);
+    const statement = await customerStatement(tx, ctx.tenantId, id);
+    const sales = can(ctx, "sales.view") ? (await listSales(tx, ctx, { customerId: id, pageSize: 10 })).rows : [];
+    const methods = can(ctx, "customers.collect") ? await listPaymentMethods(tx, ctx) : [];
+    return { customer, statement: statement.slice().reverse(), sales, methods };
+  });
+  const c = data.customer;
+  const balance = Number(c.balance);
+  const available = c.creditLimit === null ? null : Number(c.creditLimit) - balance;
+  return (
+    <div>
+      <PageHeader
+        crumbs={[{ href: "/customers", label: "Customers" }, { label: c.name }]}
+        title={<span className="flex items-center gap-2">{c.name} <Badge>{CUSTOMER_TYPES[c.customerType] ?? c.customerType}</Badge></span>}
+        description={[c.phone, c.city].filter(Boolean).join(" · ") || undefined}
+        actions={
+          <>
+            {can(ctx, "customers.manage") ? <ButtonLink href={`/customers/${c.id}/edit`}><Pencil className="h-4 w-4" /> Edit</ButtonLink> : null}
+            {can(ctx, "sales.create") ? <ButtonLink href="/pos" variant="primary"><ShoppingCart className="h-4 w-4" /> New sale</ButtonLink> : null}
+          </>
+        }
+      />
+      {sp.created ? <div className="mb-4"><Notice tone="success">Customer added.</Notice></div> : null}
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <Stat label={balance < 0 ? "Credit in their favour" : "Balance owed"} value={<Money value={balance < 0 ? String(-balance) : c.balance} />} tone={available !== null && available < 0 ? "danger" : undefined} definition="Sales on credit minus payments and returns, from this customer's subledger." />
+        <Stat label="Credit limit" value={c.creditLimit === null ? "No limit" : <Money value={c.creditLimit} />} />
+        <Stat label="Available credit" value={available === null ? "—" : <Money value={available.toFixed(2)} />} tone={available !== null && available < 0 ? "danger" : undefined} sub={c.paymentTermsDays ? `${c.paymentTermsDays}-day terms` : undefined} />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader title="Statement" description="Operational subledger — newest first. Not an audited accounting statement." />
+            <Statement lines={data.statement} tz={tz} debitLabel="Charged" creditLabel="Paid / credited" />
+          </Card>
+          {data.sales.length ? (
+            <Card>
+              <CardHeader title="Recent sales" />
+              <Table>
+                <THead><tr><Th>Invoice</Th><Th>Date</Th><Th>Status</Th><Th className="text-right">Total</Th><Th className="text-right">Paid</Th></tr></THead>
+                <TBody>
+                  {data.sales.map((s) => (
+                    <Tr key={s.id}>
+                      <Td><Link href={`/sales/${s.id}`} className="font-medium hover:text-accent">{s.number}</Link></Td>
+                      <Td className="text-xs text-muted">{formatDateTime(s.createdAt, tz)}</Td>
+                      <Td><Badge tone={s.status === "completed" ? "success" : s.status === "voided" ? "danger" : "neutral"}>{s.status}</Badge></Td>
+                      <Td className="text-right"><Money value={s.total} /></Td>
+                      <Td className="text-right"><Money value={s.paidTotal} muted /></Td>
+                    </Tr>
+                  ))}
+                </TBody>
+              </Table>
+            </Card>
+          ) : null}
+        </div>
+        <div className="space-y-6">
+          {data.methods.length ? (
+            <Card>
+              <CardHeader title="Collect payment" description="Partial payments are fine. Overpaying leaves a credit." />
+              <CardBody><PaymentForm action={customerPaymentAction} partyId={c.id} methods={data.methods} label="Record payment" /></CardBody>
+            </Card>
+          ) : null}
+          <Card>
+            <CardHeader title="Vehicles" description="What this customer drives — helps find the right part next time." />
+            <CardBody className="space-y-3">
+              {c.vehicles.length === 0 ? <p className="text-sm text-subtle">No vehicles recorded.</p> : (
+                <ul className="space-y-2 text-sm">
+                  {c.vehicles.map((v) => <li key={v.id} className="rounded-md border border-border px-3 py-2"><div className="font-medium">{v.description}{v.year ? ` (${v.year})` : ""}</div>{v.registrationNo ? <div className="text-xs text-subtle">{v.registrationNo}</div> : null}</li>)}
+                </ul>
+              )}
+              {can(ctx, "customers.manage") ? (
+                <ActionForm action={addVehicleAction} resetOnSuccess className="grid gap-2 border-t border-border pt-3">
+                  <input type="hidden" name="customerId" value={c.id} />
+                  <Field label="Vehicle" name="description"><Input id="description" name="description" placeholder="e.g. Honda CD 70, Suzuki Mehran VXR" required /></Field>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field label="Year" name="year"><Input id="year" name="year" type="number" min={1950} max={2100} /></Field>
+                    <Field label="Registration" name="registrationNo"><Input id="registrationNo" name="registrationNo" placeholder="LEA-1234" /></Field>
+                  </div>
+                  <SubmitButton size="sm" pendingLabel="Adding…">Add vehicle</SubmitButton>
+                </ActionForm>
+              ) : null}
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Details" />
+            <CardBody>
+              <DescList items={[
+                { label: "Email", value: c.email ?? "—" },
+                { label: "Address", value: c.address ?? "—" },
+                { label: "Payment terms", value: c.paymentTermsDays ? `${c.paymentTermsDays} days` : "Due on sale" },
+                { label: "Notes", value: c.notes ?? "—" },
+              ]} />
+            </CardBody>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -55,3 +55,6 @@ export function QtyBadge({ qty, min = 0 }: { qty: number; min?: number }) {
 }
 
 export const TRANSFER_TONE = { in_transit: "warning", received: "success", cancelled: "neutral" } as const;
+
+export const CUSTOMER_TYPES: Record<string, string> = { retail: "Retail", mechanic: "Mechanic", workshop: "Workshop", wholesale: "Wholesale", fleet: "Fleet" };
+export const SUPPLIER_TYPES: Record<string, string> = { manufacturer: "Manufacturer", importer: "Importer", distributor: "Distributor", wholesaler: "Wholesaler", local_market: "Local market", other: "Other" };

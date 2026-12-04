@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Stock movements" };
 const REF_LINK: Record<string, (id: string) => string> = {
   sale: (id) => `/sales/${id}`,
   goods_receipt: (id) => `/purchases/receipts/${id}`,
-  purchase_return: (id) => `/purchases/returns/${id}`,
+  purchase_return: () => `/purchases?tab=returns`,
   transfer: (id) => `/inventory/transfers/${id}`,
   transfer_cancel: (id) => `/inventory/transfers/${id}`,
   stock_count: (id) => `/inventory/counts/${id}`,
