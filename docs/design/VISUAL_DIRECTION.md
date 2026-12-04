@@ -38,8 +38,8 @@ All surfaces share one DNA but turn the intensity up or down:
 | Surface | Intensity | Character |
 |---|---|---|
 | Marketing site | Loud, friendly | Big expanded headlines, a 3D brake corner from a 2001 Honda Civic that the visitor takes apart by scrolling, and perks explained in plain words with small visuals. Engineering vocabulary (sheet codes, mono captions) is kept out of the marketing copy |
-| Auth | Medium | A split title-block layout: the form on "paper", and a live line drawing of the assembly with a spec sheet |
-| Onboarding | Medium | A setup "procedure": numbered operations with a progress gauge |
+| Auth | Medium | Split screen: the form on paper with large, comfortable fields (show/hide on passwords), and a panel with the Civic brake line drawing, which draws itself in, a worked "customer says…" example and three perks. Plain-language copy |
+| Onboarding | Medium | "Shop setup": a progress gauge in the header, a numbered step rail (compact bar on phones), one question per step with large choice cards, switches for payment methods and a self-ticking first-day checklist |
 | Customer app | Quiet | Instrument panel: dense, hairline-ruled, mono labels, the signal colour only for state and the primary action |
 | Platform console | Quiet, dark | A control room: always dark graphite, denser mono data, clearly not the customer app |
 
