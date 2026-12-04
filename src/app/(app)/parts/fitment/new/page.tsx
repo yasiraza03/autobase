@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { FilterSelect } from "@/components/ui/filter-select";
@@ -17,7 +17,7 @@ export default async function NewFitmentPage({ searchParams }: PageProps<"/parts
   const sp = await searchParams;
   const partId = typeof sp.partId === "string" ? sp.partId : "";
   const modelId = typeof sp.model === "string" ? sp.model : "";
-  const data = await withTenant(ctx, async (tx) => ({
+  const data = await pageData(ctx, async (tx) => ({
     parts: await listParts(tx, { limit: 3000 }),
     variants: await listVariantOptions(tx, modelId || undefined),
     identifiers: partId ? (await getPartDetail(tx, ctx, partId)).identifiers : [],

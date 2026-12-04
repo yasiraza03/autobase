@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Pos } from "@/components/pos/pos";
 import { EmptyState } from "@/components/ui/misc";
 import { can, requireTenant } from "@/server/context";
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Point of sale" };
 
 export default async function PosPage() {
   const ctx = await requireTenant("sales.create");
-  const warehouses = await withTenant(ctx, (tx) => listAccessibleWarehouses(tx, ctx));
+  const warehouses = await pageData(ctx, (tx) => listAccessibleWarehouses(tx, ctx));
   if (warehouses.length === 0) return <EmptyState title="No warehouse available" description="You aren't assigned to a branch with an active warehouse. Ask the owner to give you access." />;
   return (
     <Pos

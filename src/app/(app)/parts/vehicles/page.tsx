@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Car } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -19,7 +19,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/parts/v
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const cat = typeof sp.category === "string" ? sp.category : "";
-  const data = await withTenant(ctx, async (tx) => ({ tree: await vehicleTree(tx), categories: await listVehicleCategories(tx), manufacturers: can(ctx, "catalog.manage") ? await listManufacturers(tx) : [] }));
+  const data = await pageData(ctx, async (tx) => ({ tree: await vehicleTree(tx), categories: await listVehicleCategories(tx), manufacturers: can(ctx, "catalog.manage") ? await listManufacturers(tx) : [] }));
   const rows = data.tree.filter((r) => (!cat || r.category === cat) && (!q || `${r.manufacturer} ${r.model} ${r.aliases ?? ""}`.toLowerCase().includes(q)));
   const grouped = new Map<string, Map<string, typeof rows>>();
   for (const r of rows) {

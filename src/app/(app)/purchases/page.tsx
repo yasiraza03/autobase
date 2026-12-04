@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PackageCheck, Truck, Undo2 } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, LinkTabs, Money, Notice, PageHeader } from "@/components/ui/misc";
@@ -19,7 +19,7 @@ export default async function PurchasesPage({ searchParams }: PageProps<"/purcha
   const tab = sp.tab === "returns" ? "returns" : "orders";
   const status = typeof sp.status === "string" ? sp.status : "";
   const tz = ctx.settings.timezone;
-  const data = await withTenant(ctx, async (tx) => (tab === "orders" ? { orders: await listPurchaseOrders(tx, ctx, { status }), returns: null } : { orders: null, returns: await listPurchaseReturns(tx, ctx) }));
+  const data = await pageData(ctx, async (tx) => (tab === "orders" ? { orders: await listPurchaseOrders(tx, ctx, { status }), returns: null } : { orders: null, returns: await listPurchaseReturns(tx, ctx) }));
   const statuses = [["", "All"], ["open", "Open"], ["draft", "Drafts"], ["received", "Received"], ["cancelled", "Cancelled"]];
   return (
     <div>

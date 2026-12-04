@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BarChart3, Download } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, Money, PageHeader } from "@/components/ui/misc";
@@ -43,7 +43,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
   const r = { ...rangeToInstants(range, tz), tz };
   const optValue = def.options ? (typeof sp[def.options.name] === "string" ? (sp[def.options.name] as string) : def.options.default) : "";
   const opts = def.options?.name === "days" ? { days: Number(optValue) } : { dimension: optValue };
-  const data = await withTenant(ctx, async (tx) => ({ rows: await def.load(tx, ctx, r, opts), series: def.key === "profit" ? await dailySeries(tx, ctx, r) : null }));
+  const data = await pageData(ctx, async (tx) => ({ rows: await def.load(tx, ctx, r, opts), series: def.key === "profit" ? await dailySeries(tx, ctx, r) : null }));
   const columns = visibleColumns(ctx, def);
   const totals = totalsFor(columns, data.rows);
   const keep: Record<string, string> = { report: def.key, ...(def.options ? { [def.options.name]: optValue } : {}) };

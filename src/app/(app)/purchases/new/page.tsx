@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "New purchase order" };
 export default async function NewPOPage({ searchParams }: PageProps<"/purchases/new">) {
   const ctx = await requireTenant("purchases.manage");
   const sp = await searchParams;
-  const { suppliers, warehouses } = await withTenant(ctx, async (tx) => ({ suppliers: await listSupplierOptions(tx, ctx), warehouses: await listAccessibleWarehouses(tx, ctx) }));
+  const { suppliers, warehouses } = await pageData(ctx, async (tx) => ({ suppliers: await listSupplierOptions(tx, ctx), warehouses: await listAccessibleWarehouses(tx, ctx) }));
   if (suppliers.length === 0) return <div><PageHeader title="New purchase order" /><EmptyState title="Add a supplier first" description="Purchase orders are placed with a supplier." action={<ButtonLink href="/suppliers?new=1" variant="primary">Add supplier</ButtonLink>} /></div>;
   return (
     <div className="max-w-5xl">

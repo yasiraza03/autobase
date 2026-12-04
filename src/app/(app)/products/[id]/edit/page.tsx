@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { PageHeader } from "@/components/ui/misc";
 import { ProductForm } from "@/components/products/product-form";
 import { productFormOptions } from "@/components/products/options";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Edit product" };
 export default async function EditProductPage({ params }: PageProps<"/products/[id]/edit">) {
   const ctx = await requireTenant("products.manage");
   const { id } = await params;
-  const data = await withTenant(ctx, async (tx) => ({ row: await getProduct(tx, ctx, id), o: await productFormOptions(tx, ctx) })).catch((e) => {
+  const data = await pageData(ctx, async (tx) => ({ row: await getProduct(tx, ctx, id), o: await productFormOptions(tx, ctx) })).catch((e) => {
     if (isAppError(e) && e.status === 404) notFound();
     throw e;
   });

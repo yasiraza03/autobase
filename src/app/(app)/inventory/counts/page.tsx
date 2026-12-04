@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Stock counts" };
 
 export default async function CountsPage() {
   const ctx = await requireTenant("inventory.view");
-  const { counts, whs } = await withTenant(ctx, async (tx) => ({ counts: await listStockCounts(tx, ctx), whs: await listAccessibleWarehouses(tx, ctx) }));
+  const { counts, whs } = await pageData(ctx, async (tx) => ({ counts: await listStockCounts(tx, ctx), whs: await listAccessibleWarehouses(tx, ctx) }));
   return (
     <div>
       <PageHeader title="Inventory" />

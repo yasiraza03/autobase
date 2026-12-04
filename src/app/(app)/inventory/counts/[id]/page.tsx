@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Stock count" };
 export default async function CountPage({ params }: PageProps<"/inventory/counts/[id]">) {
   const ctx = await requireTenant("inventory.view");
   const { id } = await params;
-  const c = await withTenant(ctx, (tx) => getStockCount(tx, ctx, id)).catch((e) => {
+  const c = await pageData(ctx, (tx) => getStockCount(tx, ctx, id)).catch((e) => {
     if (isAppError(e) && e.status === 404) notFound();
     throw e;
   });

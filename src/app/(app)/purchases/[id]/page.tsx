@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Purchase order" };
 export default async function POPage({ params }: PageProps<"/purchases/[id]">) {
   const ctx = await requireTenant("purchases.view");
   const { id } = await params;
-  const d = await withTenant(ctx, (tx) => getPurchaseOrderDetail(tx, ctx, id)).catch((e) => {
+  const d = await pageData(ctx, (tx) => getPurchaseOrderDetail(tx, ctx, id)).catch((e) => {
     if (isAppError(e) && e.status === 404) notFound();
     throw e;
   });

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, Plus, Search, ShieldAlert, Wrench } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -29,7 +29,7 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const view = sp.view === "catalog" ? "catalog" : "search";
   const categoryId = typeof sp.category === "string" ? sp.category : "";
-  const data = await withTenant(ctx, async (tx) => {
+  const data = await pageData(ctx, async (tx) => {
     if (view === "catalog") return { catalog: await listParts(tx, { q, categoryId: categoryId || undefined }), categories: await listPartCategories(tx), result: null };
     return { catalog: null, categories: [], result: q ? await intelligenceSearch(tx, ctx, q) : null };
   });

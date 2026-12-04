@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody } from "@/components/ui/card";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Return to supplier" };
 
 export default async function NewPurchaseReturnPage() {
   const ctx = await requireTenant("purchases.manage");
-  const { suppliers, warehouses } = await withTenant(ctx, async (tx) => ({ suppliers: await listSupplierOptions(tx, ctx), warehouses: await listAccessibleWarehouses(tx, ctx) }));
+  const { suppliers, warehouses } = await pageData(ctx, async (tx) => ({ suppliers: await listSupplierOptions(tx, ctx), warehouses: await listAccessibleWarehouses(tx, ctx) }));
   return (
     <div className="max-w-5xl">
       <PageHeader title="Return to supplier" crumbs={[{ href: "/purchases?tab=returns", label: "Supplier returns" }, { label: "New" }]} description="Removes stock and reduces what you owe the supplier by the credited value." />

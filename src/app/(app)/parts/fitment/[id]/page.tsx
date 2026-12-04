@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -24,7 +24,7 @@ export default async function FitmentPage({ params, searchParams }: PageProps<"/
   const { id } = await params;
   const sp = await searchParams;
   const tz = ctx.settings.timezone;
-  const d = await withTenant(ctx, (tx) => getFitmentDetail(tx, ctx, id));
+  const d = await pageData(ctx, (tx) => getFitmentDetail(tx, ctx, id));
   const f = d.fitment;
   const decisions = (Object.keys(REVIEW_TRANSITIONS) as ReviewAction[]).filter((a) => REVIEW_TRANSITIONS[a].from.includes(f.status));
   const canReview = d.isOwn && can(ctx, "fitment.review");

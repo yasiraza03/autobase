@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, Bell, CheckCheck, Info, XCircle } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
@@ -20,7 +20,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
   const ctx = await requireTenant();
   const sp = await searchParams;
   const unreadOnly = sp.filter === "unread";
-  const rows = await withTenant(ctx, (tx) => listNotifications(tx, ctx, { unreadOnly }));
+  const rows = await pageData(ctx, (tx) => listNotifications(tx, ctx, { unreadOnly }));
   const anyUnread = rows.some((r) => !r.readAt);
   return (
     <div className="max-w-3xl">

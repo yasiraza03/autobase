@@ -57,9 +57,28 @@ export async function getDb(): Promise<Db> {
   holder.init ??= createDb().then(({ db, close }) => {
     holder.db = db;
     holder.close = close;
+    closeOnExit();
     return db;
   });
   return holder.init;
+}
+
+/**
+ * The embedded database writes to disk from this process; stopping without
+ * closing it can leave the data directory unreadable. Close it on Ctrl+C /
+ * SIGTERM before exiting.
+ */
+function closeOnExit() {
+  const g = globalThis as { __autobaseCloseHook?: boolean };
+  if (g.__autobaseCloseHook || isPostgresUrl(process.env.DATABASE_URL)) return;
+  g.__autobaseCloseHook = true;
+  for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    process.once(signal, () => {
+      const done = () => process.exit(signal === "SIGINT" ? 130 : 143);
+      (holder.close?.() ?? Promise.resolve()).then(done, done);
+      setTimeout(done, 3000).unref();
+    });
+  }
 }
 
 /** Test hook: install a specific database instance as the process-wide db. */

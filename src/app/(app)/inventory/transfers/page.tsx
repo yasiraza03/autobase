@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowRightLeft } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Transfers" };
 
 export default async function TransfersPage() {
   const ctx = await requireTenant("inventory.view");
-  const { rows, whs } = await withTenant(ctx, async (tx) => ({ rows: await listTransfers(tx, ctx), whs: await listAllWarehouses(tx, ctx) }));
+  const { rows, whs } = await pageData(ctx, async (tx) => ({ rows: await listTransfers(tx, ctx), whs: await listAllWarehouses(tx, ctx) }));
   const name = new Map(whs.map((w) => [w.id, w.name]));
   return (
     <div>

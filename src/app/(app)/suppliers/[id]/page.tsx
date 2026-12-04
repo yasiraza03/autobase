@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Pencil, ShieldCheck, Truck } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export default async function SupplierPage({ params, searchParams }: PageProps<"
   const tab = sp.tab === "prices" ? "prices" : sp.tab === "payments" ? "payments" : "statement";
   const tz = ctx.settings.timezone;
   const viewCost = can(ctx, "products.view_cost");
-  const data = await withTenant(ctx, async (tx) => {
+  const data = await pageData(ctx, async (tx) => {
     const supplier = await getSupplier(tx, ctx, id);
     const statement = tab === "statement" ? (await supplierStatement(tx, ctx.tenantId, id)).slice().reverse() : [];
     const payments = tab === "payments" ? await listSupplierPayments(tx, ctx, id) : [];

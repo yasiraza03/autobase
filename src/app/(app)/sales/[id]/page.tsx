@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Printer, Undo2 } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -22,7 +22,7 @@ export default async function SalePage({ params, searchParams }: PageProps<"/sal
   const ctx = await requireTenant("sales.view");
   const { id } = await params;
   const sp = await searchParams;
-  const d = await withTenant(ctx, (tx) => getSaleDetail(tx, ctx, id)).catch((e) => {
+  const d = await pageData(ctx, (tx) => getSaleDetail(tx, ctx, id)).catch((e) => {
     if (isAppError(e) && e.status === 404) notFound();
     throw e;
   });

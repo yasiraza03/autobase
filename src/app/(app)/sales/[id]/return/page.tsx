@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Return items" };
 export default async function ReturnPage({ params }: PageProps<"/sales/[id]/return">) {
   const ctx = await requireTenant("sales.return");
   const { id } = await params;
-  const { d, methods } = await withTenant(ctx, async (tx) => ({ d: await getSaleDetail(tx, ctx, id), methods: await listPaymentMethods(tx, ctx) })).catch((e) => {
+  const { d, methods } = await pageData(ctx, async (tx) => ({ d: await getSaleDetail(tx, ctx, id), methods: await listPaymentMethods(tx, ctx) })).catch((e) => {
     if (isAppError(e) && e.status === 404) notFound();
     throw e;
   });

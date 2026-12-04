@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
@@ -29,7 +29,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/invent
   const s = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
   const page = Number(s("page") ?? 1) || 1;
   const opts = { productId: s("productId"), warehouseId: s("warehouseId"), type: s("type"), q: s("q"), page };
-  const { data, warehouses } = await withTenant(ctx, async (tx) => ({ data: await listMovements(tx, ctx, opts), warehouses: await listAccessibleWarehouses(tx, ctx) }));
+  const { data, warehouses } = await pageData(ctx, async (tx) => ({ data: await listMovements(tx, ctx, opts), warehouses: await listAccessibleWarehouses(tx, ctx) }));
   const canCost = can(ctx, "products.view_cost");
   const next = new URLSearchParams(Object.entries({ ...opts, page: String(page + 1) }).filter(([, v]) => v) as [string, string][]);
   return (

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, ReceiptText, ShoppingCart } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export default async function SalesPage({ searchParams }: PageProps<"/sales">) {
   const { start, end } = rangeToInstants(range, tz);
   const page = Number(s("page") ?? 1) || 1;
   const conflicts = s("conflict") === "1";
-  const data = await withTenant(ctx, (tx) => listSales(tx, ctx, { q: s("q"), status: s("status"), from: conflicts ? undefined : start, to: conflicts ? undefined : end, conflicts, page }));
+  const data = await pageData(ctx, (tx) => listSales(tx, ctx, { q: s("q"), status: s("status"), from: conflicts ? undefined : start, to: conflicts ? undefined : end, conflicts, page }));
   const extra: Record<string, string> = Object.fromEntries(Object.entries({ q: s("q") ?? "", status: s("status") ?? "" }).filter(([, v]) => v));
   const pageHref = (p: number) => `/sales?${new URLSearchParams({ ...extra, ...params, ...(conflicts ? { conflict: "1" } : {}), page: String(p) } as Record<string, string>)}`;
   return (

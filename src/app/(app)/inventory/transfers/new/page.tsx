@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody } from "@/components/ui/card";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "New transfer" };
 
 export default async function NewTransferPage() {
   const ctx = await requireTenant("inventory.transfer");
-  const { from, to } = await withTenant(ctx, async (tx) => ({ from: await listAccessibleWarehouses(tx, ctx), to: await listAllWarehouses(tx, ctx) }));
+  const { from, to } = await pageData(ctx, async (tx) => ({ from: await listAccessibleWarehouses(tx, ctx), to: await listAllWarehouses(tx, ctx) }));
   return (
     <div className="max-w-4xl">
       <PageHeader title="New transfer" crumbs={[{ href: "/inventory/transfers", label: "Transfers" }, { label: "New" }]} description="Stock is deducted from the source now and added to the destination when someone there marks it received." />

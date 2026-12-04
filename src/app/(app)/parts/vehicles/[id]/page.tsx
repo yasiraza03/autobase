@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export default async function VehicleModelPage({ params, searchParams }: PagePro
   const { id } = await params;
   const sp = await searchParams;
   const year = Number(sp.year) || null;
-  const data = await withTenant(ctx, async (tx) => ({ detail: await getModelDetail(tx, id), compat: await compatibilityForVehicle(tx, ctx, { modelId: id, year }) }));
+  const data = await pageData(ctx, async (tx) => ({ detail: await getModelDetail(tx, id), compat: await compatibilityForVehicle(tx, ctx, { modelId: id, year }) }));
   const { model, generations, aliases } = data.detail;
   const manage = can(ctx, "catalog.manage");
   return (

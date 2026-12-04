@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Import preview" };
 export default async function ImportJobPage({ params }: PageProps<"/imports/[id]">) {
   const ctx = await requireTenant();
   const { id } = await params;
-  const job = await withTenant(ctx, (tx) => getImportJob(tx, ctx, id)).catch((e) => {
+  const job = await pageData(ctx, (tx) => getImportJob(tx, ctx, id)).catch((e) => {
     if (isAppError(e) && e.status === 404) notFound();
     throw e;
   });

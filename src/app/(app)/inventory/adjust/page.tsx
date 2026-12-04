@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -16,7 +16,7 @@ export default async function AdjustPage({ searchParams }: PageProps<"/inventory
   const ctx = await requireTenant("inventory.adjust");
   const sp = await searchParams;
   const productId = typeof sp.productId === "string" ? sp.productId : null;
-  const { warehouses, initial } = await withTenant(ctx, async (tx) => {
+  const { warehouses, initial } = await pageData(ctx, async (tx) => {
     const warehouses = await listAccessibleWarehouses(tx, ctx);
     let initial = null;
     if (productId) {

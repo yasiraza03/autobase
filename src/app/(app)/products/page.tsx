@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, PackagePlus, Search, Upload } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
     page: Number(s("page") ?? 1) || 1,
     pageSize: 50,
   };
-  const data = await withTenant(ctx, (tx) => listProducts(tx, ctx, opts));
+  const data = await pageData(ctx, (tx) => listProducts(tx, ctx, opts));
   const canCost = can(ctx, "products.view_cost");
   const canPrice = can(ctx, "products.price");
   const qs = (patch: Record<string, string | number>) => {

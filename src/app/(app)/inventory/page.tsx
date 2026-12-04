@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Boxes, Download, Search, SlidersHorizontal } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
@@ -21,7 +21,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/invent
   const s = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
   const filter = (["all", "low", "out", "negative"].includes(s("filter") ?? "") ? s("filter") : "all") as StockFilter;
   const opts = { q: s("q"), warehouseId: s("warehouseId"), filter, page: Number(s("page") ?? 1) || 1 };
-  const { data, warehouses } = await withTenant(ctx, async (tx) => ({ data: await stockOverview(tx, ctx, opts), warehouses: await listAccessibleWarehouses(tx, ctx) }));
+  const { data, warehouses } = await pageData(ctx, async (tx) => ({ data: await stockOverview(tx, ctx, opts), warehouses: await listAccessibleWarehouses(tx, ctx) }));
   const canCost = can(ctx, "products.view_cost");
   const qs = (patch: Record<string, string | number>) => {
     const p = new URLSearchParams();

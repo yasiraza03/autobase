@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { FileSpreadsheet } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { importJobs } from "@/db/schema";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,7 @@ export default async function ImportsPage({ searchParams }: PageProps<"/imports"
   const sp = await searchParams;
   const allowed = IMPORT_ENTITIES.filter((e) => can(ctx, META[e].permission));
   const entity = (allowed.find((e) => e === sp.entity) ?? allowed[0]) as ImportEntity | undefined;
-  const jobs = await withTenant(ctx, (tx) => tx.select({ id: importJobs.id, entity: importJobs.entity, filename: importJobs.filename, status: importJobs.status, totalRows: importJobs.totalRows, createdAt: importJobs.createdAt }).from(importJobs).where(eq(importJobs.tenantId, ctx.tenantId)).orderBy(desc(importJobs.createdAt)).limit(15));
+  const jobs = await pageData(ctx, (tx) => tx.select({ id: importJobs.id, entity: importJobs.entity, filename: importJobs.filename, status: importJobs.status, totalRows: importJobs.totalRows, createdAt: importJobs.createdAt }).from(importJobs).where(eq(importJobs.tenantId, ctx.tenantId)).orderBy(desc(importJobs.createdAt)).limit(15));
   if (!entity) return <PageHeader title="Import data" description="You don't have permission to import any data." />;
   const m = META[entity];
   return (

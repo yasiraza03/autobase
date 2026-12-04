@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "New part" };
 
 export default async function NewPartPage() {
   const ctx = await requireTenant("catalog.manage");
-  const categories = await withTenant(ctx, (tx) => listPartCategories(tx));
+  const categories = await pageData(ctx, (tx) => listPartCategories(tx));
   return (
     <div className="max-w-3xl">
       <PageHeader crumbs={[{ href: "/parts?view=catalog", label: "Parts catalog" }, { label: "New part" }]} title="New canonical part" description="One canonical part groups every brand's product for the same job (e.g. “Clutch friction plate”). Search the catalog first to avoid duplicates." />

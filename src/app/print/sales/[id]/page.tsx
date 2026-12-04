@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { PrintButton } from "@/components/pos/print-button";
 import { formatMoney } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
@@ -17,7 +17,7 @@ export default async function ReceiptPage({ params, searchParams }: PageProps<"/
   const { id } = await params;
   const sp = await searchParams;
   const a4 = sp.format === "a4";
-  const d = await withTenant(ctx, (tx) => getSaleDetail(tx, ctx, id)).catch((e) => {
+  const d = await pageData(ctx, (tx) => getSaleDetail(tx, ctx, id)).catch((e) => {
     if (isAppError(e) && e.status === 404) notFound();
     throw e;
   });

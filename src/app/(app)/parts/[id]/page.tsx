@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus, ShieldAlert } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export default async function PartPage({ params, searchParams }: PageProps<"/par
   const ctx = await requireTenant("catalog.view");
   const { id } = await params;
   const sp = await searchParams;
-  const data = await withTenant(ctx, async (tx) => ({ detail: await getPartDetail(tx, ctx, id), fitments: await fitmentsForPart(tx, id) }));
+  const data = await pageData(ctx, async (tx) => ({ detail: await getPartDetail(tx, ctx, id), fitments: await fitmentsForPart(tx, id) }));
   const { part, aliases, identifiers, equivalences, products } = data.detail;
   const manage = can(ctx, "catalog.manage");
   const visibleFitments = data.fitments.filter((f) => f.tenantId === null || f.tenantId === ctx.tenantId);

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Transfer" };
 export default async function TransferPage({ params }: PageProps<"/inventory/transfers/[id]">) {
   const ctx = await requireTenant("inventory.view");
   const { id } = await params;
-  const data = await withTenant(ctx, async (tx) => ({ t: await getTransferDetail(tx, ctx, id), whs: await listAllWarehouses(tx, ctx) })).catch((e) => {
+  const data = await pageData(ctx, async (tx) => ({ t: await getTransferDetail(tx, ctx, id), whs: await listAllWarehouses(tx, ctx) })).catch((e) => {
     if (isAppError(e) && e.status === 404) notFound();
     throw e;
   });

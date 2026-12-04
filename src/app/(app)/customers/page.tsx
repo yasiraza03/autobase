@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, UserPlus, Users } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -23,7 +23,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
   const s = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const page = Number(s("page")) || 1;
   const withBalance = s("balance") === "1";
-  const data = await withTenant(ctx, (tx) => listCustomers(tx, ctx, { q: s("q"), type: s("type") || undefined, withBalance, page }));
+  const data = await pageData(ctx, (tx) => listCustomers(tx, ctx, { q: s("q"), type: s("type") || undefined, withBalance, page }));
   const qs = (patch: Record<string, string>) => "/customers?" + new URLSearchParams({ ...Object.fromEntries(Object.entries({ q: s("q"), type: s("type"), balance: s("balance") }).filter(([, v]) => v)), ...patch }).toString();
   const canManage = can(ctx, "customers.manage");
   return (

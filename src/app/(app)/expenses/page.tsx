@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wallet } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Expenses" };
 export default async function ExpensesPage() {
   const ctx = await requireTenant("expenses.manage");
   const tz = ctx.settings.timezone;
-  const data = await withTenant(ctx, async (tx) => ({ rows: await listExpenses(tx, ctx), methods: await listPaymentMethods(tx, ctx) }));
+  const data = await pageData(ctx, async (tx) => ({ rows: await listExpenses(tx, ctx), methods: await listPaymentMethods(tx, ctx) }));
   return (
     <div>
       <PageHeader

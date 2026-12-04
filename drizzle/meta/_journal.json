@@ -15,6 +15,13 @@
       "when": 1796382102355,
       "tag": "0001_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796386525993,
+      "tag": "0002_reference_data",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Building2, Download, Plus, ShieldCheck } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -22,7 +22,7 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/suppli
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q : "";
   const page = Number(sp.page) || 1;
-  const data = await withTenant(ctx, (tx) => listSuppliers(tx, ctx, { q, page }));
+  const data = await pageData(ctx, (tx) => listSuppliers(tx, ctx, { q, page }));
   const canManage = can(ctx, "suppliers.manage");
   const href = (p: number) => `/suppliers?${new URLSearchParams({ ...(q ? { q } : {}), page: String(p) })}`;
   return (

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bot, MessageSquarePlus, Send } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,7 @@ function ActionCard({ action }: { action: NonNullable<AssistantReply["action"]> 
 
 export default async function AssistantPage() {
   const ctx = await requireTenant("assistant.use");
-  const msgs = await withTenant(ctx, (tx) => history(tx, ctx));
+  const msgs = await pageData(ctx, (tx) => history(tx, ctx));
   return (
     <div className="flex h-[calc(100dvh-8rem)] flex-col">
       <PageHeader

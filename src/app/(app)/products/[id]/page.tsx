@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
   const { id } = await params;
   const sp = await searchParams;
   const canCost = can(ctx, "products.view_cost");
-  const data = await withTenant(ctx, async (tx) => {
+  const data = await pageData(ctx, async (tx) => {
     const row = await getProduct(tx, ctx, id);
     return {
       row,

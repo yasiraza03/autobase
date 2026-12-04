@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AlertTriangle, ArrowRight, PackageOpen, ReceiptText, ShoppingCart } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -28,7 +28,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const p = { ...rangeToInstants(previous, tz), tz };
   const financial = can(ctx, "reports.financial");
 
-  const data = await withTenant(ctx, async (tx) => ({
+  const data = await pageData(ctx, async (tx) => ({
     k: await salesKpis(tx, ctx, r),
     prev: await salesKpis(tx, ctx, p),
     pos: await positionKpis(tx, ctx),

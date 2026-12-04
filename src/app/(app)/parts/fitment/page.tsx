@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ClipboardCheck, Plus } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -22,7 +22,7 @@ export default async function FitmentQueuePage({ searchParams }: PageProps<"/par
   const ctx = await requireTenant("catalog.view");
   const sp = await searchParams;
   const status = typeof sp.status === "string" ? sp.status : "";
-  const rows = await withTenant(ctx, (tx) => fitmentQueue(tx, ctx, status || undefined));
+  const rows = await pageData(ctx, (tx) => fitmentQueue(tx, ctx, status || undefined));
   return (
     <div>
       <PageHeader

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { createDb, setDbForTesting, type Db } from "@/db/client";
 import { runMigrations } from "@/db/migrate";
 import { withTenant } from "@/db/tenant";
-import { tenantUsers, tenants, users, warehouses, paymentMethods, vehicleCategories } from "@/db/schema";
+import { tenantUsers, tenants, users, warehouses, paymentMethods } from "@/db/schema";
 import type { ServiceContext } from "@/server/authz";
 import type { Role } from "@/server/permissions";
 import { createBusiness } from "@/server/modules/tenants/service";
@@ -13,10 +13,6 @@ import { applyMovement } from "@/server/modules/inventory/service";
 export async function setupTestDb(): Promise<{ db: Db; close: () => Promise<void> }> {
   const { db, close } = await createDb({ pgliteDir: "memory://", url: "" });
   await runMigrations(db, "");
-  await db.insert(vehicleCategories).values([
-    { code: "motorcycle", name: "Motorcycle" },
-    { code: "car", name: "Car" },
-  ]);
   setDbForTesting(db);
   return {
     db,

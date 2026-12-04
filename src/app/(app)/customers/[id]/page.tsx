@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Pencil, ShoppingCart } from "lucide-react";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -27,7 +27,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
   const { id } = await params;
   const sp = await searchParams;
   const tz = ctx.settings.timezone;
-  const data = await withTenant(ctx, async (tx) => {
+  const data = await pageData(ctx, async (tx) => {
     const customer = await getCustomer(tx, ctx, id);
     const statement = await customerStatement(tx, ctx.tenantId, id);
     const sales = can(ctx, "sales.view") ? (await listSales(tx, ctx, { customerId: id, pageSize: 10 })).rows : [];

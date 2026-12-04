@@ -10,7 +10,7 @@ const PERSIST_COOKIE = "ab_persist";
 const PLATFORM_COOKIE = "ab_platform";
 const PERSIST_MS = 30 * 86_400_000;
 
-const PUBLIC_PREFIXES = ["/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/invite", "/dev/mailbox", "/offline", "/platform/login", "/api/"];
+const PUBLIC_PREFIXES = ["/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/invite", "/dev/mailbox", "/offline", "/icons", "/platform/login", "/api/"];
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
@@ -40,5 +40,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|robots.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|icons/|manifest.webmanifest|sw.js|robots.txt).*)"],
 };

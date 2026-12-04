@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { withTenant } from "@/db/tenant";
+import { pageData } from "@/server/page-data";
 import { Notice, PageHeader } from "@/components/ui/misc";
 import { ProductForm } from "@/components/products/product-form";
 import { productFormOptions } from "@/components/products/options";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Add product" };
 export default async function NewProductPage({ searchParams }: PageProps<"/products/new">) {
   const ctx = await requireTenant("products.manage");
   const sp = await searchParams;
-  const o = await withTenant(ctx, (tx) => productFormOptions(tx, ctx));
+  const o = await pageData(ctx, (tx) => productFormOptions(tx, ctx));
   return (
     <div>
       <PageHeader title="Add product" crumbs={[{ href: "/products", label: "Products" }, { label: "New" }]} />
