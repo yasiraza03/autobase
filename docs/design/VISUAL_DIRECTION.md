@@ -1,0 +1,114 @@
+# Autobase visual direction — "Tolerance"
+
+Status: adopted. This document explains the visual language and the reasons behind it.
+Read it before changing tokens, typography or layouts. Values live in `src/app/globals.css`.
+
+## 1. The idea
+
+Spare parts are a game of tolerances. A clutch plate either fits or it doesn't, and the
+difference is a tenth of a millimetre and a part number. The product's job is to remove
+uncertainty from that decision.
+
+So the visual language borrows from the **engineering drawing**, not from SaaS dashboards:
+
+- **Hairlines, not boxes.** Structure comes from 1px rules and alignment, the way a drawing
+  is ruled. Shadows are almost absent. Corners are tight (2–6px): machined, not inflated.
+- **Callouts and leaders.** Important facts are labelled the way a technical drawing labels a
+  component: a mono caption, a leader line, a value. We use this for fitment status, KPIs and
+  the landing hero's annotations.
+- **The title block.** Every drawing has a small block with sheet number, scale and
+  revision. Page headers carry a mono "sheet code" (e.g. `PRT-01`) and metadata. It costs
+  little and makes every screen feel part of one documented system.
+- **One signal colour.** Engineering drawings are monochrome with one mark colour. We use
+  *International Orange*, the aerospace and safety colour, sparingly, for the thing that
+  matters on the screen.
+
+We considered and rejected three other directions:
+
+| Direction | Why not |
+|---|---|
+| Dark neon "cyber garage" | Reads as gaming. Tiring for an eight-hour counter shift. It's the AI-slop default. |
+| Glass/gradient SaaS | Indistinguishable from any CRM, and it hurts table legibility. |
+| Heritage/workshop (leather, serif, rust) | Charming, but it signals small and local. We want international and precise. |
+
+## 2. Surfaces and intensity
+
+All surfaces share one DNA but turn the intensity up or down:
+
+| Surface | Intensity | Character |
+|---|---|---|
+| Marketing site | Loud | Editorial: expanded display type, a drawing grid, and a 3D exploded clutch assembly that the visitor takes apart by scrolling |
+| Auth | Medium | A split title-block layout: the form on "paper", and a live line drawing of the assembly with a spec sheet |
+| Onboarding | Medium | A setup "procedure": numbered operations with a progress gauge |
+| Customer app | Quiet | Instrument panel: dense, hairline-ruled, mono labels, the signal colour only for state and the primary action |
+| Platform console | Quiet, dark | A control room: always dark graphite, denser mono data, clearly not the customer app |
+
+## 3. Colour
+
+The light theme uses warm "engineered paper" with graphite ink. The dark theme is graphite
+with warm-white ink, never pure black on pure white.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `bg` | `#F2F0EB` | `#0E1012` | page |
+| `surface` | `#FBFAF7` | `#15181B` | panels |
+| `surface-2/3` | `#ECE9E2` / `#E2DED5` | `#1B1F23` / `#23282D` | wells, hover, header rows |
+| `border` | `#DAD6CC` | `#262B30` | hairlines |
+| `fg` | `#121416` | `#E9E7E2` | ink |
+| `accent` | `#BF3D08` | `#FF6A2B` | interactive and AA-safe text |
+| `signal` | `#FF5A1F` | `#FF6A2B` | graphic marks only: 3D highlight, dots, chart series 1 |
+| status | green / amber / red / steel-blue | lifted equivalents | state, always with a label or icon |
+
+`accent` and `signal` are split on purpose. Pure International Orange fails text contrast on
+paper, so text and buttons use the deeper `accent`, which passes WCAG AA at 4.7:1 on paper
+and 5.4:1 against white button text. `signal` is reserved for non-text marks, where a 3:1
+ratio is enough.
+
+The chart palette is validated with the dataviz validator for light and dark surfaces.
+Series 1 is always the signal colour.
+
+## 4. Type
+
+| Role | Face | Notes |
+|---|---|---|
+| Display | **Archivo**, expanded (`font-stretch: 125%`), 600–800 | Wide and mechanical, like stencilled plates. Headlines, section intros, hero metrics |
+| UI | **Archivo**, normal width, 400–600 | One variable family covers both roles: one download, a coherent voice |
+| Technical | **IBM Plex Mono** 400/500 | Part numbers, SKUs, sheet codes, captions, keyboard hints, tabular data labels |
+
+The scale is set in rem. Display sizes use `clamp()`. Tracking is tight on display (−0.03em)
+and wide on mono captions (+0.08em, uppercase). Money and quantities always use
+`tabular-nums`.
+
+## 5. Shape, depth and motion
+
+- Radius: 2px for inputs, buttons and badges; 6px for panels; no larger radius anywhere in the app.
+- Depth: hairline borders; one soft shadow, only for floating layers (menus, dialogs, the palette).
+- Motion: short (120–220ms) and purposeful: reveal, confirm, relate. The landing page is the
+  only place with choreography. Every animation respects `prefers-reduced-motion`.
+  Scrolling is never hijacked.
+
+## 6. The 3D hero: "Exploded assembly"
+
+The object is a **motorcycle clutch pack**, the single most-sold motorcycle wear part in
+Pakistan. It is built procedurally in Three.js, with no downloaded model, no licensing
+questions, and about 40KB of code. The stack is: basket, alternating friction and steel
+plates, pressure plate, springs and hub.
+
+- At rest it turns slowly, assembled.
+- Scrolling separates it along its axis into an exploded view. Mono callouts with leader
+  lines label the parts by name and part number.
+- The friction plate is lit in signal orange. That plate is the "fitment" the product
+  verifies, and the next section continues from it: plate → vehicle → products → stock.
+- Performance: one draw call per part type (instanced plates and springs), no post-processing,
+  device pixel ratio capped at 1.75, rendering paused when off-screen or the tab is hidden.
+  With reduced motion or no WebGL, it falls back to a static SVG line drawing of the same
+  assembly.
+
+## 7. Rules of thumb (quality gate)
+
+1. If a screen could belong to any CRM, it isn't done.
+2. One signal mark per view. If everything is orange, nothing is.
+3. Never show unverified compatibility in the same visual weight as verified.
+4. No decorative charts and no fake data. Marketing visuals use real component names and
+   plausible part numbers, labelled as illustrative where needed.
+5. Function first: the POS stays keyboard-fast, and tables stay dense and scannable.

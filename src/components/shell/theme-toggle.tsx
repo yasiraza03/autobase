@@ -28,7 +28,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     { v: "system", icon: Monitor, label: "System" },
   ];
   return (
-    <div className={cn("inline-flex rounded-lg border border-border bg-surface-2 p-0.5", className)} role="radiogroup" aria-label="Theme">
+    <div className={cn("inline-flex rounded-sm border border-border bg-surface-2 p-0.5", className)} role="radiogroup" aria-label="Theme">
       {opts.map((o) => (
         <button
           key={o.v}
@@ -36,7 +36,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           aria-checked={pref === o.v}
           title={o.label}
           onClick={() => setTheme(o.v)}
-          className={cn("flex h-7 w-7 items-center justify-center rounded-md text-subtle transition-colors", pref === o.v && "bg-surface text-fg shadow-card")}
+          className={cn("flex h-7 w-7 items-center justify-center rounded-sm text-subtle transition-colors hover:text-fg", pref === o.v && "bg-surface text-fg shadow-card")}
         >
           <o.icon className="h-3.5 w-3.5" />
           <span className="sr-only">{o.label}</span>

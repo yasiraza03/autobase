@@ -110,8 +110,8 @@ export function CommandPalette({ permissions }: { permissions: string[] }) {
   let lastGroup = "";
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Command palette">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={close} />
-      <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-surface shadow-pop">
+      <div className="absolute inset-0 bg-ink/35" onClick={close} />
+      <div className="relative w-full max-w-xl overflow-hidden rounded-xl border border-border-strong bg-surface shadow-pop">
         <div className="flex items-center gap-3 border-b border-border px-4">
           {loading ? <Loader2 className="h-4 w-4 animate-spin text-subtle" /> : <Search className="h-4 w-4 text-subtle" />}
           <input
@@ -141,7 +141,7 @@ export function CommandPalette({ permissions }: { permissions: string[] }) {
             aria-expanded="true"
             aria-controls="cmdk-list"
           />
-          <kbd className="rounded border border-border px-1.5 text-[10px] text-subtle">Esc</kbd>
+          <kbd className="rounded-sm border border-border px-1.5 font-mono text-[10px] text-subtle">Esc</kbd>
         </div>
         <ul id="cmdk-list" role="listbox" className="max-h-[52vh] overflow-y-auto p-2 scrollbar-thin">
           {items.length === 0 && !loading ? <li className="px-3 py-8 text-center text-sm text-subtle">{error ?? (q.trim().length >= 2 ? "No matches." : "Type to search.")}</li> : null}
@@ -150,24 +150,24 @@ export function CommandPalette({ permissions }: { permissions: string[] }) {
             lastGroup = item.group;
             return (
               <li key={item.id} role="none">
-                {header ? <p className="px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-subtle">{header}</p> : null}
+                {header ? <p className="label-tech px-3 pb-1 pt-2.5">{header}</p> : null}
                 <button
                   role="option"
                   aria-selected={i === cursor}
                   onMouseEnter={() => setCursor(i)}
                   onClick={() => go(item)}
-                  className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm", i === cursor ? "bg-accent-soft text-fg" : "text-fg")}
+                  className={cn("relative flex w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-sm", i === cursor ? "bg-surface-2 text-fg before:absolute before:inset-y-1.5 before:left-0 before:w-[2px] before:bg-signal" : "text-fg")}
                 >
                   {item.group === "Actions" ? <Plus className="h-4 w-4 text-accent" /> : null}
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.meta ? <span className="max-w-[45%] truncate text-xs text-subtle">{item.meta}</span> : null}
+                  {item.meta ? <span className="max-w-[45%] truncate font-mono text-[11px] text-subtle">{item.meta}</span> : null}
                   {i === cursor ? <CornerDownLeft className="h-3.5 w-3.5 text-subtle" /> : null}
                 </button>
               </li>
             );
           })}
         </ul>
-        <div className="flex gap-4 border-t border-border px-4 py-2 text-[11px] text-subtle">
+        <div className="flex gap-4 border-t border-border bg-surface-2/50 px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.06em] text-subtle">
           <span>↑↓ navigate</span>
           <span>↵ open</span>
           <span>Ctrl K or / to toggle</span>
@@ -181,11 +181,11 @@ export function SearchTrigger() {
   return (
     <button
       onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
-      className="flex h-9 w-full max-w-md items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 text-sm text-subtle transition-colors hover:border-border-strong"
+      className="flex h-9 w-full max-w-md items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm text-subtle transition-colors hover:border-fg/30"
     >
       <Search className="h-4 w-4" />
       <span className="flex-1 truncate text-left">Search parts, products, customers…</span>
-      <kbd className="hidden rounded border border-border bg-surface px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
+      <kbd className="hidden rounded-sm border border-border bg-surface-2 px-1.5 font-mono text-[10px] sm:inline">Ctrl K</kbd>
     </button>
   );
 }

@@ -5,7 +5,14 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 
 type TipProps = TooltipContentProps<number | string | readonly (number | string)[], number | string>;
 import { cn } from "@/lib/text";
-import { formatMoney, formatMoneyCompact } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
+
+/** Short axis label in rupees (unit shown by the metric tab): 750, 2.3k, 1.2M. */
+function axisMoney(v: number): string {
+  const a = Math.abs(v);
+  const s = a >= 1e6 ? `${+(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `${+(a / 1e3).toFixed(1)}k` : String(Math.round(a));
+  return v < 0 ? `−${s}` : s;
+}
 
 export type DailyPoint = { day: string; net_sales: string; gross_profit: string; sale_count: number };
 type Metric = "net_sales" | "gross_profit" | "sale_count";
@@ -36,7 +43,7 @@ export function DailyChart({ data, showProfit }: { data: DailyPoint[]; showProfi
             </button>
           ))}
         </div>
-        <button onClick={() => setTable((t) => !t)} className="text-xs text-muted hover:text-fg">{table ? "Show chart" : "Show table"}</button>
+        <span className="flex items-center gap-3">{m.money ? <span className="label-tech">Axis in Rs</span> : null}<button onClick={() => setTable((t) => !t)} className="text-xs text-muted underline-offset-2 hover:text-fg hover:underline">{table ? "Show chart" : "Show table"}</button></span>
       </div>
       {table ? (
         <div className="max-h-72 overflow-y-auto rounded-lg border border-border scrollbar-thin">
@@ -56,8 +63,8 @@ export function DailyChart({ data, showProfit }: { data: DailyPoint[]; showProfi
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap={rows.length > 45 ? 1 : "20%"}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
-              <XAxis dataKey="day" tickFormatter={dayLabel} tick={{ fill: "var(--fg-subtle)", fontSize: 11 }} axisLine={{ stroke: "var(--border)" }} tickLine={false} minTickGap={24} />
-              <YAxis tickFormatter={(v: number) => (m.money ? formatMoneyCompact(v.toFixed(2)) : String(v))} tick={{ fill: "var(--fg-subtle)", fontSize: 11 }} axisLine={false} tickLine={false} width={64} allowDecimals={!!m.money} />
+              <XAxis dataKey="day" tickFormatter={dayLabel} tick={{ fill: "var(--fg-subtle)", fontSize: 10.5, fontFamily: "var(--font-mono)" }} axisLine={{ stroke: "var(--border)" }} tickLine={false} minTickGap={24} />
+              <YAxis tickFormatter={(v: number) => (m.money ? axisMoney(v) : String(v))} tick={{ fill: "var(--fg-subtle)", fontSize: 10.5, fontFamily: "var(--font-mono)" }} axisLine={false} tickLine={false} width={48} allowDecimals={!!m.money} />
               <Tooltip cursor={{ fill: "var(--surface-2)" }} content={(p: TipProps) => <ChartTip active={p.active} value={p.payload?.[0]?.value} day={p.label} money={m.money} label={m.label} />} />
               <Bar dataKey="value" fill="var(--chart-1)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
             </BarChart>
