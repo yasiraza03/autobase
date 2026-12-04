@@ -236,3 +236,15 @@
     display: none !important;
   }
 }
+
+/* Scroll-linked reveal for marketing sections. CSS only (no JS, no scroll
+   listeners); browsers without scroll timelines simply show the content. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: ab-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}

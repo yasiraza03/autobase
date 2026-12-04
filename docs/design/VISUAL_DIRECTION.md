@@ -37,7 +37,7 @@ All surfaces share one DNA but turn the intensity up or down:
 
 | Surface | Intensity | Character |
 |---|---|---|
-| Marketing site | Loud | Editorial: expanded display type, a drawing grid, and a 3D exploded clutch assembly that the visitor takes apart by scrolling |
+| Marketing site | Loud, friendly | Big expanded headlines, a 3D brake corner from a 2001 Honda Civic that the visitor takes apart by scrolling, and perks explained in plain words with small visuals. Engineering vocabulary (sheet codes, mono captions) is kept out of the marketing copy |
 | Auth | Medium | A split title-block layout: the form on "paper", and a live line drawing of the assembly with a spec sheet |
 | Onboarding | Medium | A setup "procedure": numbered operations with a progress gauge |
 | Customer app | Quiet | Instrument panel: dense, hairline-ruled, mono labels, the signal colour only for state and the primary action |
@@ -89,20 +89,27 @@ and wide on mono captions (+0.08em, uppercase). Money and quantities always use
 
 ## 6. The 3D hero: "Exploded assembly"
 
-The object is a **motorcycle clutch pack**, the single most-sold motorcycle wear part in
-Pakistan. It is built procedurally in Three.js, with no downloaded model, no licensing
-questions, and about 40KB of code. The stack is: basket, alternating friction and steel
-plates, pressure plate, springs and hub.
+The object is the **front brake corner of a 2001 Honda Civic (7th generation)**: wheel hub
+with four studs, ventilated disc, brake pads, caliper and wheel nuts. The Civic and the
+CG125 are among the most familiar vehicles at a Pakistani parts counter, and brake pads
+are a part a shop sells every day and has to get right. It is built procedurally in
+Three.js: no downloaded model, no licensing questions, no brand logos.
 
-- At rest it turns slowly, assembled.
-- Scrolling separates it along its axis into an exploded view. Mono callouts with leader
-  lines label the parts by name and part number.
-- The friction plate is lit in signal orange. That plate is the "fitment" the product
-  verifies, and the next section continues from it: plate → vehicle → products → stock.
-- Performance: one draw call per part type (instanced plates and springs), no post-processing,
-  device pixel ratio capped at 1.75, rendering paused when off-screen or the tab is hidden.
-  With reduced motion or no WebGL, it falls back to a static SVG line drawing of the same
-  assembly.
+- At rest it is assembled and the wheel side turns slowly; the caliper side stays still,
+  as on a real car.
+- Scrolling separates the parts along the axle. Plain-language callouts name them
+  ("Brake pads · fits your 2001 Civic · verified").
+- The brake pads are lit in signal orange. They are the "fitment" the product verifies,
+  and the next section continues the story: customer says it → vehicle → parts that fit →
+  stock on the shelf, with Civic 2001, City and CG125 examples.
+- Performance: shared geometry per part type, no post-processing, device pixel ratio
+  capped at 1.75 (1.5 on small screens), rendering paused when off-screen or when the tab
+  is hidden, everything disposed on unmount. three.js loads only on the client, after
+  the headline has painted.
+- With reduced motion, nothing moves by itself: no spin, no easing, and the parts move
+  only as the visitor scrolls. Without WebGL, or if the context is lost, a static SVG line
+  drawing of the same assembly is shown.
+- Vehicle names are used only to name vehicles; the footer says so.
 
 ## 7. Rules of thumb (quality gate)
 
