@@ -419,3 +419,59 @@ export async function listParts(tx: Executor, opts: { categoryId?: string; q?: s
       limit ${opts.limit ?? 300}`),
   );
 }
+
+/** A canonical part with its names, numbers, cross-references and this business's products. */
+export async function getPartDetail(tx: Executor, ctx: ServiceContext, partId: string) {
+  const [part] = await tx
+    .select({ id: parts.id, name: parts.name, description: parts.description, isSafetyCritical: parts.isSafetyCritical, tenantId: parts.tenantId, mergedIntoId: parts.mergedIntoId, categoryName: partCategories.name })
+    .from(parts)
+    .leftJoin(partCategories, eq(partCategories.id, parts.categoryId))
+    .where(eq(parts.id, partId));
+  if (!part) throw new NotFoundError("Part not found.");
+  const aliases = await tx.select({ id: partAliases.id, alias: partAliases.alias, lang: partAliases.lang }).from(partAliases).where(eq(partAliases.partId, partId)).orderBy(asc(partAliases.alias));
+  const identifiers = await tx
+    .select({ id: partIdentifiers.id, kind: partIdentifiers.kind, number: partIdentifiers.number, brandName: partBrands.name, notes: partIdentifiers.notes, tenantId: partIdentifiers.tenantId })
+    .from(partIdentifiers)
+    .leftJoin(partBrands, eq(partBrands.id, partIdentifiers.brandId))
+    .where(eq(partIdentifiers.partId, partId))
+    .orderBy(asc(partIdentifiers.kind), asc(partIdentifiers.number));
+  const equivalences = identifiers.length
+    ? rowsOf<{ id: string; kind: string; notes: string | null; a_number: string; b_number: string; b_part_id: string; b_part_name: string; a_part_id: string; a_part_name: string }>(
+        await tx.execute(sql`
+          select e.id, e.kind, e.notes, ia.number as a_number, ib.number as b_number,
+            pa.id as a_part_id, pa.name as a_part_name, pb.id as b_part_id, pb.name as b_part_name
+          from part_equivalences e
+          join part_identifiers ia on ia.id = e.identifier_a_id join parts pa on pa.id = ia.part_id
+          join part_identifiers ib on ib.id = e.identifier_b_id join parts pb on pb.id = ib.part_id
+          where ia.part_id = ${partId} or ib.part_id = ${partId}`),
+      )
+    : [];
+  const productRows = rowsOf<{ id: string; sku: string; name: string; brand: string | null; retail_price: string; on_hand: number }>(
+    await tx.execute(sql`
+      select p.id, p.sku, p.name, b.name as brand, p.retail_price,
+        (select coalesce(sum(qty_on_hand),0)::int from inventory_balances ib where ib.product_id = p.id) as on_hand
+      from products p left join part_brands b on b.id = p.brand_id
+      where p.tenant_id = ${ctx.tenantId} and p.part_id = ${partId} and p.is_active
+      order by p.name`),
+  );
+  return { part, aliases, identifiers, equivalences, products: productRows, isOwn: part.tenantId === ctx.tenantId };
+}
+
+/** Every vehicle variant as a flat, labelled option list (for pickers). */
+export async function listVariantOptions(tx: Executor, modelId?: string) {
+  const rows = rowsOf<{ id: string; model_id: string; label: string; category: string }>(
+    await tx.execute(sql`
+      select v.id, vm.id as model_id, c.name as category,
+        m.name || ' ' || vm.name || ' · ' || g.name || case when v.name <> 'Standard' then ' · ' || v.name else '' end
+          || case when coalesce(v.year_from, g.year_from) is not null then ' (' || coalesce(v.year_from, g.year_from)::text || '–' || coalesce(coalesce(v.year_to, g.year_to)::text, 'now') || ')' else '' end as label
+      from vehicle_variants v
+      join vehicle_generations g on g.id = v.generation_id
+      join vehicle_models vm on vm.id = g.model_id
+      join vehicle_manufacturers m on m.id = vm.manufacturer_id
+      join vehicle_categories c on c.id = vm.category_id
+      ${modelId ? sql`where vm.id = ${modelId}` : sql``}
+      order by c.name, m.name, vm.name, g.year_from nulls first, v.name
+      limit 5000`),
+  );
+  return rows;
+}

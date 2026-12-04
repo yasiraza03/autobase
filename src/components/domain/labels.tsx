@@ -58,3 +58,12 @@ export const TRANSFER_TONE = { in_transit: "warning", received: "success", cance
 
 export const CUSTOMER_TYPES: Record<string, string> = { retail: "Retail", mechanic: "Mechanic", workshop: "Workshop", wholesale: "Wholesale", fleet: "Fleet" };
 export const SUPPLIER_TYPES: Record<string, string> = { manufacturer: "Manufacturer", importer: "Importer", distributor: "Distributor", wholesaler: "Wholesaler", local_market: "Local market", other: "Other" };
+
+export const EVIDENCE_LABELS: Record<string, string> = {
+  oem_catalog: "OEM catalog / part number",
+  supplier_document: "Supplier document",
+  physical_verification: "Physically checked on vehicle",
+  mechanic_confirmation: "Mechanic confirmation",
+  customer_feedback: "Customer feedback",
+  other: "Other",
+};

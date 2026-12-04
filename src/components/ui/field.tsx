@@ -26,10 +26,10 @@ export function Label({ className, ...props }: ComponentProps<"label">) {
 }
 
 /** Label + control + hint + server-side error for `name`. */
-export function Field({ label, name, hint, children, className, required }: { label: ReactNode; name?: string; hint?: ReactNode; children: ReactNode; className?: string; required?: boolean }) {
+export function Field({ label, name, hint, children, className, required, htmlFor }: { label: ReactNode; name?: string; hint?: ReactNode; children: ReactNode; className?: string; required?: boolean; htmlFor?: string }) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <Label htmlFor={name}>
+      <Label htmlFor={htmlFor ?? name}>
         {label}
         {required ? <span className="ml-0.5 text-danger" aria-hidden>*</span> : null}
       </Label>

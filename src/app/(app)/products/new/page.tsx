@@ -16,7 +16,7 @@ export default async function NewProductPage({ searchParams }: PageProps<"/produ
     <div>
       <PageHeader title="Add product" crumbs={[{ href: "/products", label: "Products" }, { label: "New" }]} />
       {typeof sp.created === "string" ? <div className="mb-5"><Notice tone="success">Created {sp.created}. Add the next one.</Notice></div> : null}
-      <ProductForm action={createProductAction} isNew canPrice canCost={can(ctx, "products.view_cost")} {...o} warehouses={can(ctx, "inventory.adjust") ? o.warehouses : []} values={{ taxRateBps: ctx.settings.defaultTaxBps }} />
+      <ProductForm action={createProductAction} isNew canPrice canCost={can(ctx, "products.view_cost")} {...o} warehouses={can(ctx, "inventory.adjust") ? o.warehouses : []} values={{ taxRateBps: ctx.settings.defaultTaxBps, partId: typeof sp.partId === "string" ? sp.partId : null }} />
     </div>
   );
 }
