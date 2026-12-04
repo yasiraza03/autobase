@@ -3,10 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "pnpm db:migrate && next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx src/db/migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env --import tsx scripts/seed.ts",
+    "db:seed:catalog": "node --env-file-if-exists=.env --import tsx scripts/seed.ts --catalog-only",
+    "db:reset": "node --env-file-if-exists=.env --import tsx scripts/reset-local-db.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
