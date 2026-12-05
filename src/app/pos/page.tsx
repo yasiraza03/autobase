@@ -4,13 +4,17 @@ import { Pos } from "@/components/pos/pos";
 import { EmptyState } from "@/components/ui/misc";
 import { can, requireTenant } from "@/server/context";
 import { listAccessibleWarehouses } from "@/server/modules/inventory/service";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Point of sale" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Point of sale") };
+}
 
 export default async function PosPage() {
   const ctx = await requireTenant("sales.create");
+  const t = await getT();
   const warehouses = await pageData(ctx, (tx) => listAccessibleWarehouses(tx, ctx));
-  if (warehouses.length === 0) return <EmptyState title="No warehouse available" description="You aren't assigned to a branch with an active warehouse. Ask the owner to give you access." />;
+  if (warehouses.length === 0) return <EmptyState title={t("No warehouse available")} description={t("You aren't assigned to a branch with an active warehouse. Ask the owner to give you access.")} />;
   return (
     <Pos
       tenantId={ctx.tenantId}

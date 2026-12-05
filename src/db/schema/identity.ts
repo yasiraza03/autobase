@@ -70,6 +70,8 @@ export const users = pgTable(
     lockedUntil: ts("locked_until"),
     lastLoginAt: ts("last_login_at"),
     pendingInviteToken: text("pending_invite_token"),
+    /** Preferred language for emails and the interface: "en" or "ur". */
+    locale: text("locale").notNull().default("en"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -106,6 +108,8 @@ export const authTokens = pgTable(
     tokenHash: text("token_hash").notNull(),
     expiresAt: ts("expires_at").notNull(),
     usedAt: ts("used_at"),
+    /** Wrong guesses against a one-time code; the code dies after 5. */
+    attempts: integer("attempts").notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("auth_tokens_hash_uq").on(t.tokenHash), index("auth_tokens_user_idx").on(t.userId, t.purpose)],
@@ -239,8 +243,10 @@ export const notifications = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(),
     severity: text("severity").notNull().default("info"),
+    /** English template; translated for the reader with `params` when shown. */
     title: text("title").notNull(),
     body: text("body"),
+    params: jsonb("params").$type<Record<string, string | number>>(),
     link: text("link"),
     readAt: ts("read_at"),
     createdAt: createdAt(),

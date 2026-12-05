@@ -136,9 +136,9 @@ export async function submitSale(sale: Omit<QueuedSale, "status" | "attempts" | 
     }
     if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
       await removeQueuedSale(row.idempotencyKey);
-      return { kind: "rejected", message: json?.error?.message ?? `The server refused this sale (${res.status}).`, fieldErrors: json?.error?.fieldErrors };
+      return { kind: "rejected", message: json?.error?.message ?? "The server refused this sale.", fieldErrors: json?.error?.fieldErrors };
     }
-    await update(row.idempotencyKey, { offline: true, attempts: 1, lastError: json?.error?.message ?? `Server unavailable (${res.status})` });
+    await update(row.idempotencyKey, { offline: true, attempts: 1, lastError: json?.error?.message ?? "Server unavailable" });
     return { kind: "queued", reason: "The server is unavailable." };
   } catch {
     await update(row.idempotencyKey, { offline: true, attempts: 1, lastError: "Network unavailable" });
@@ -212,10 +212,10 @@ export function syncQueue(tenantId: string): Promise<SyncOutcome> {
           synced++;
         } else if (res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 408 && res.status !== 429) {
           // The server understood and refused it: keep it for review, don't retry blindly.
-          await update(row.idempotencyKey, { status: "failed", lastError: json?.error?.message ?? `Rejected (${res.status})` });
+          await update(row.idempotencyKey, { status: "failed", lastError: json?.error?.message ?? "The server refused this sale." });
           failed++;
         } else {
-          await update(row.idempotencyKey, { status: "pending", lastError: json?.error?.message ?? `Server unavailable (${res.status})` });
+          await update(row.idempotencyKey, { status: "pending", lastError: json?.error?.message ?? "Server unavailable" });
           if (res.status === 401) break; // signed out: stop until the user signs in again
         }
       } catch {

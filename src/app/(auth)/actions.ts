@@ -3,11 +3,16 @@
 import { redirect } from "next/navigation";
 import { runAction, type ActionState } from "@/server/action";
 import { clearSessionCookie, getRequestMeta, getSession, setSessionCookie } from "@/server/context";
-import { EmailNotVerifiedError, login, registerUser, requestPasswordReset, resendVerification, resetPassword } from "@/server/auth/service";
-import { invalidateSession, invalidateUserSessions } from "@/server/auth/sessions";
+import { EmailNotVerifiedError, login, registerUser, requestPasswordReset, resendVerification, resetPassword, verifyEmailCode } from "@/server/auth/service";
+import { createSession, invalidateSession, invalidateUserSessions } from "@/server/auth/sessions";
 import { acceptPendingInvite, safeNext } from "@/server/auth/post-login";
 import { acceptInvitation } from "@/server/modules/tenants/service";
-import { UnauthenticatedError } from "@/lib/errors";
+import { isAppError, UnauthenticatedError, ValidationError } from "@/lib/errors";
+import { getLocale } from "@/i18n/server";
+import { msg } from "@/i18n/msg";
+
+const WRONG_CODE = msg("That code is wrong or has expired. Check the latest email, or send a new code.");
+const q = (email: string) => encodeURIComponent(email);
 
 export async function loginAction(_: ActionState, form: FormData): Promise<ActionState> {
   const email = String(form.get("email") ?? "");
@@ -21,7 +26,13 @@ export async function loginAction(_: ActionState, form: FormData): Promise<Actio
       destination = safeNext(form.get("next"));
     } catch (err) {
       if (err instanceof EmailNotVerifiedError) {
-        destination = `/verify-email?email=${encodeURIComponent(err.email)}&pending=1`;
+        // Right password, unconfirmed email: send a fresh code and ask for it.
+        try {
+          await resendVerification(err.email, { ...meta, locale: await getLocale() });
+        } catch (sendErr) {
+          if (!isAppError(sendErr)) throw sendErr;
+        }
+        destination = `/verify-email?email=${q(err.email)}&from=login`;
         return;
       }
       throw err;
@@ -44,36 +55,58 @@ export async function registerAction(_: ActionState, form: FormData): Promise<Ac
         confirmPassword: form.get("confirmPassword"),
         acceptTerms: form.get("acceptTerms") === "on",
       },
-      { ...meta, inviteToken: invite },
+      { ...meta, inviteToken: invite, locale: await getLocale() },
     );
     email = r.email;
   });
   if (!state.ok) return state;
-  redirect(`/verify-email?email=${encodeURIComponent(email)}&pending=1`);
+  redirect(`/verify-email?email=${q(email)}`);
+}
+
+/** Check the emailed code; on success the person is signed in and continues to setup. */
+export async function verifyCodeAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const state = await runAction(async () => {
+    const meta = await getRequestMeta();
+    const userId = await verifyEmailCode({ email: form.get("email"), code: form.get("code") }, meta);
+    if (!userId) throw new ValidationError(WRONG_CODE, { code: [WRONG_CODE] });
+    const s = await createSession(userId, { persistent: false, ip: meta.ip, userAgent: meta.userAgent });
+    await setSessionCookie(s.token, s.expiresAt, false);
+    await acceptPendingInvite(userId);
+  });
+  if (!state.ok) return state;
+  redirect("/dashboard");
 }
 
 export async function resendVerificationAction(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
-    await resendVerification(String(form.get("email") ?? ""), await getRequestMeta());
-    return { message: "If that account still needs verification, a new link is on its way." };
+    await resendVerification(String(form.get("email") ?? ""), { ...(await getRequestMeta()), locale: await getLocale() });
+    return { message: msg("If that email still needs confirming, a new code is on its way. It works for 10 minutes.") };
   });
 }
 
 export async function forgotPasswordAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const state = await runAction(async () => {
+    await requestPasswordReset(email, { ...(await getRequestMeta()), locale: await getLocale() });
+  });
+  if (!state.ok) return state;
+  redirect(`/reset-password?email=${q(email)}`);
+}
+
+export async function resendResetCodeAction(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
-    await requestPasswordReset(String(form.get("email") ?? ""), await getRequestMeta());
-    return { message: "If an account exists for that email, we've sent a reset link. It is valid for 60 minutes." };
+    await requestPasswordReset(String(form.get("email") ?? ""), { ...(await getRequestMeta()), locale: await getLocale() });
+    return { message: msg("If an account exists for that email, a new code is on its way. It works for 10 minutes.") };
   });
 }
 
 export async function resetPasswordAction(_: ActionState, form: FormData): Promise<ActionState> {
-  let done = false;
   const state = await runAction(async () => {
-    done = await resetPassword(
-      { token: form.get("token"), password: form.get("password"), confirmPassword: form.get("confirmPassword") },
+    const done = await resetPassword(
+      { email: form.get("email"), code: form.get("code"), password: form.get("password"), confirmPassword: form.get("confirmPassword") },
       await getRequestMeta(),
     );
-    if (!done) throw new UnauthenticatedError("This reset link is invalid, expired or already used. Request a new one.");
+    if (!done) throw new ValidationError(WRONG_CODE, { code: [WRONG_CODE] });
   });
   if (!state.ok) return state;
   await clearSessionCookie();

@@ -6,9 +6,9 @@ import { authTokens, fitmentReviews, mailOutbox, users } from "@/db/schema";
 import { createModel, createManufacturer, createPart, listGenerations, listVariants } from "@/server/modules/catalog/service";
 import { addEvidence, createFitment, disputeFitment, resolveDispute, reviewFitment } from "@/server/modules/catalog/fitment";
 import { compatibilityForVehicle, intelligenceSearch } from "@/server/modules/catalog/search";
-import { linkTokenFromMail } from "../support/mail";
+import { codeFromMail } from "../support/mail";
 import { createTestTenant, errorOf, makeProduct, setupTestDb, type TestTenant } from "../support/db";
-import { login, registerUser, requestPasswordReset, resetPassword, verifyEmail } from "@/server/auth/service";
+import { login, registerUser, requestPasswordReset, resendVerification, resetPassword, verifyEmailCode } from "@/server/auth/service";
 import { validateSessionToken } from "@/server/auth/sessions";
 
 let db: Db;
@@ -68,17 +68,31 @@ describe("fitment workflow (Journeys B & G)", () => {
 describe("authentication", () => {
   const meta = { ip: "203.0.113.5", userAgent: "vitest" };
 
-  it("registers, verifies email, logs in and blocks unverified login", async () => {
+  it("registers, confirms the email with a code, logs in and blocks unverified login", async () => {
     await registerUser({ fullName: "Asad Khan", email: "Asad@Example.test", password: "correct horse battery", confirmPassword: "correct horse battery", acceptTerms: true }, meta);
     const [u] = await db.select().from(users).where(sql`lower(email) = 'asad@example.test'`);
     expect(u.passwordHash).toMatch(/^\$argon2id\$/);
     expect(await errorOf(login({ email: "asad@example.test", password: "correct horse battery" }, meta))).toMatch(/verify/);
-    const token = await linkTokenFromMail(db, "asad@example.test", "verify-email");
-    expect(await verifyEmail(token, meta)).toBe(true);
-    expect(await verifyEmail(token, meta)).toBe(false); // single use
+    const code = await codeFromMail(db, "asad@example.test", /verification code/);
+    const wrong = code === "000000" ? "111111" : "000000";
+    expect(await verifyEmailCode({ email: "asad@example.test", code: wrong }, meta)).toBeNull();
+    expect(await verifyEmailCode({ email: "asad@example.test", code }, meta)).toBe(u.id);
+    expect(await verifyEmailCode({ email: "asad@example.test", code }, meta)).toBeNull(); // single use
     const s = await login({ email: "ASAD@example.test", password: "correct horse battery", remember: true }, meta);
     const v = await validateSessionToken(s.token);
     expect(v?.user.email).toBe("asad@example.test");
+  });
+
+  it("kills a code after 5 wrong guesses and cancels old codes when a new one is sent", async () => {
+    await registerUser({ fullName: "Bina", email: "bina@example.test", password: "correct horse battery", confirmPassword: "correct horse battery", acceptTerms: true }, { ...meta, ip: "203.0.113.20" });
+    const first = await codeFromMail(db, "bina@example.test", /verification code/);
+    const wrong = first === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 5; i++) expect(await verifyEmailCode({ email: "bina@example.test", code: wrong }, { ...meta, ip: `203.0.113.${30 + i}` })).toBeNull();
+    expect(await verifyEmailCode({ email: "bina@example.test", code: first }, meta)).toBeNull(); // locked out
+    await resendVerification("bina@example.test", meta);
+    const second = await codeFromMail(db, "bina@example.test", /verification code/);
+    if (second !== first) expect(await verifyEmailCode({ email: "bina@example.test", code: first }, meta)).toBeNull();
+    expect(await verifyEmailCode({ email: "bina@example.test", code: second }, meta)).not.toBeNull();
   });
 
   it("does not reveal whether an email is registered", async () => {
@@ -87,18 +101,28 @@ describe("authentication", () => {
     await requestPasswordReset("nobody@example.test", meta);
     const after = await db.select().from(mailOutbox);
     expect(after.length).toBe(before + 1); // notice to the real owner only
+    expect(after.some((m) => /already exists/.test(m.body))).toBe(true);
     expect(await errorOf(login({ email: "nobody@example.test", password: "whatever-123" }, { ...meta, ip: "203.0.113.10" }))).toMatch(/Incorrect email or password/);
   });
 
-  it("password reset tokens are single-use and revoke existing sessions", async () => {
+  it("password reset codes are single-use and revoke existing sessions", async () => {
     const s = await login({ email: "asad@example.test", password: "correct horse battery" }, { ...meta, ip: "203.0.113.11" });
     await requestPasswordReset("asad@example.test", meta);
-    const token = await linkTokenFromMail(db, "asad@example.test", "reset-password");
-    expect(await resetPassword({ token, password: "a brand new password", confirmPassword: "a brand new password" }, meta)).toBe(true);
-    expect(await resetPassword({ token, password: "another new password", confirmPassword: "another new password" }, meta)).toBe(false);
+    const code = await codeFromMail(db, "asad@example.test", /password reset code/);
+    expect(await resetPassword({ email: "asad@example.test", code, password: "a brand new password", confirmPassword: "a brand new password" }, meta)).toBe(true);
+    expect(await resetPassword({ email: "asad@example.test", code, password: "another new password", confirmPassword: "another new password" }, meta)).toBe(false);
     expect(await validateSessionToken(s.token)).toBeNull();
     const tokens = await db.select().from(authTokens).where(eq(authTokens.purpose, "reset_password"));
     expect(tokens.every((x) => x.usedAt !== null)).toBe(true);
+    const s2 = await login({ email: "asad@example.test", password: "a brand new password" }, { ...meta, ip: "203.0.113.12" });
+    expect(await validateSessionToken(s2.token)).not.toBeNull();
+  });
+
+  it("sends codes in the user's language", async () => {
+    await registerUser({ fullName: "Urdu User", email: "ur@example.test", password: "correct horse battery", confirmPassword: "correct horse battery", acceptTerms: true }, { ...meta, ip: "203.0.113.40", locale: "ur" });
+    const [m] = await db.select().from(mailOutbox).where(eq(mailOutbox.toAddress, "ur@example.test"));
+    expect(m.subject).toMatch(/[\u0600-\u06FF]/);
+    expect(m.body).toMatch(/\b\d{6}\b/);
   });
 
   it("locks the account after repeated failures and rate limits by email", async () => {

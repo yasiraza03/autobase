@@ -1,3 +1,4 @@
+import { msg } from "@/i18n/msg";
 /**
  * Role-based access control. Roles are fixed per release and map to a set of
  * permissions defined in code (reviewable, testable, versioned with the app).
@@ -49,14 +50,14 @@ export const ROLES = ["owner", "admin", "manager", "inventory_manager", "salespe
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
-  owner: "Owner",
-  admin: "Business admin",
-  manager: "Manager",
-  inventory_manager: "Inventory manager",
-  salesperson: "Salesperson",
-  cashier: "Cashier",
-  accountant: "Accountant",
-  viewer: "Read-only viewer",
+  owner: msg("Owner"),
+  admin: msg("Business admin"),
+  manager: msg("Manager"),
+  inventory_manager: msg("Inventory manager"),
+  salesperson: msg("Salesperson"),
+  cashier: msg("Cashier"),
+  accountant: msg("Accountant"),
+  viewer: msg("Read-only viewer"),
 };
 
 const ALL = new Set<Permission>(PERMISSIONS);

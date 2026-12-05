@@ -1,3 +1,8 @@
+"use client";
+
+import { useLocale, useT } from "@/i18n/client";
+import { msg } from "@/i18n/msg";
+
 /**
  * Static line drawing of the exploded front brake corner (2001 Civic): the
  * fallback when WebGL is unavailable, and the artwork on auth screens.
@@ -5,13 +10,13 @@
  */
 type Kind = "hub" | "bracket" | "pad" | "disc" | "caliper" | "nuts";
 const PARTS: { x: number; r: number; kind: Kind; hot?: boolean; label?: string; lift?: number; below?: boolean }[] = [
-  { x: 70, r: 58, kind: "hub", label: "Wheel hub", below: true },
+  { x: 70, r: 58, kind: "hub", label: msg("Wheel hub"), below: true },
   { x: 165, r: 112, kind: "bracket" },
   { x: 228, r: 104, kind: "pad", hot: true },
-  { x: 300, r: 104, kind: "disc", label: "Brake disc", lift: 18 },
-  { x: 372, r: 104, kind: "pad", hot: true, label: "Brake pads · fits your Civic" },
-  { x: 450, r: 118, kind: "caliper", label: "Caliper", below: true },
-  { x: 552, r: 46, kind: "nuts", label: "Wheel nuts", lift: 8 },
+  { x: 300, r: 104, kind: "disc", label: msg("Brake disc"), lift: 18 },
+  { x: 372, r: 104, kind: "pad", hot: true, label: msg("Brake pads · fits your Civic") },
+  { x: 450, r: 118, kind: "caliper", label: msg("Caliper"), below: true },
+  { x: 552, r: 46, kind: "nuts", label: msg("Wheel nuts"), lift: 8 },
 ];
 const K = 0.42; // ellipse squash: how side-on the parts are seen
 const yAt = (x: number) => 215 - (x - 20) * (36 / 600);
@@ -29,8 +34,11 @@ function sectorPath(cx: number, cy: number, r: number, inner: number, from: numb
 }
 
 export function AssemblyDrawing({ className, animate = false }: { className?: string; animate?: boolean }) {
+  const t = useT();
+  // The drawing is laid out left-to-right; Urdu labels still need right-to-left word order.
+  const rtl = useLocale() === "ur";
   return (
-    <svg viewBox="0 0 640 380" className={className} fill="none" role="img" aria-label="Line drawing of a car's front brake, taken apart: wheel hub, brake disc, brake pads, caliper and wheel nuts">
+    <svg viewBox="0 0 640 380" direction="ltr" className={className} fill="none" role="img" aria-label={t("Line drawing of a car's front brake, taken apart: wheel hub, brake disc, brake pads, caliper and wheel nuts")}>
       <defs>
         <pattern id="ab-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="5" stroke="var(--signal)" strokeOpacity="0.45" strokeWidth="1" />
@@ -94,7 +102,7 @@ export function AssemblyDrawing({ className, animate = false }: { className?: st
                   <g strokeWidth="0.9" style={animate ? { opacity: 0, animation: `ab-reveal 500ms ${0.9 + i * 0.09}s var(--ease-precise) forwards` } : undefined}>
                     <line x1={p.x} y1={top} x2={p.x + 16} y2={top - lift} />
                     <circle cx={p.x} cy={top} r="2.4" fill={p.hot ? "var(--signal)" : "currentColor"} stroke="none" />
-                    <text x={p.x + 20} y={top - lift + (p.below ? 12 : -4)} stroke="none" fill={p.hot ? "var(--accent)" : "currentColor"} fontFamily="var(--font-sans)" fontSize="12.5" fontWeight="600">{p.label}</text>
+                    <text x={p.x + 20} y={top - lift + (p.below ? 12 : -4)} stroke="none" fill={p.hot ? "var(--accent)" : "currentColor"} fontFamily="var(--font-sans)" fontSize="12.5" fontWeight="600" direction={rtl ? "rtl" : undefined} textAnchor={rtl ? "end" : undefined}>{t(p.label)}</text>
                   </g>
                 );
               })()

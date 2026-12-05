@@ -4,13 +4,14 @@ import type { ActionState } from "@/server/action";
 import { lines, str, tenantAction } from "@/server/tenant-action";
 import { createReturn, voidSale } from "@/server/modules/sales/service";
 import { ValidationError } from "@/lib/errors";
+import { msg } from "@/i18n/msg";
 
 export async function voidSaleAction(_: ActionState, form: FormData): Promise<ActionState> {
   const id = String(form.get("id"));
   return tenantAction("sales.void", async (tx, ctx) => {
     const reason = str(form, "reason");
-    if (!reason || reason.length < 3) throw new ValidationError("Give a reason for voiding.", { reason: ["Give a reason for voiding."] });
-    if (form.get("confirm") !== "VOID") throw new ValidationError("Type VOID to confirm.", { confirm: ["Type VOID to confirm."] });
+    if (!reason || reason.length < 3) throw new ValidationError(msg("Give a reason for voiding."), { reason: [msg("Give a reason for voiding.")] });
+    if (form.get("confirm") !== "VOID") throw new ValidationError(msg("Type VOID to confirm."), { confirm: [msg("Type VOID to confirm.")] });
     await voidSale(tx, ctx, id, reason);
     return { redirect: `/sales/${id}?voided=1` };
   });

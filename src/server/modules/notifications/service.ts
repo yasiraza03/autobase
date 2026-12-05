@@ -2,15 +2,20 @@ import "server-only";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Executor } from "@/db/client";
 import { notifications, tenantUsers } from "@/db/schema";
+import type { Vars } from "@/i18n/translate";
 import { ROLES, roleHas, type Permission } from "@/server/permissions";
 import type { ServiceContext } from "@/server/authz";
 
-/** Notify every active member whose role has `permission`. Runs inside the caller's tenant transaction. */
+/**
+ * Notify every active member whose role has `permission`. Runs inside the caller's tenant transaction.
+ * `title` and `body` are English templates (mark them with msg); `params` fills their `{placeholders}`.
+ * All three are stored, and the notification is translated for whoever reads it.
+ */
 export async function notifyMembers(
   tx: Executor,
   tenantId: string,
   permission: Permission,
-  n: { kind: string; title: string; body?: string; link?: string; severity?: "info" | "warning" | "critical" },
+  n: { kind: string; title: string; body?: string; params?: Vars; link?: string; severity?: "info" | "warning" | "critical" },
 ) {
   const roles = ROLES.filter((r) => roleHas(r, permission));
   const members = await tx
@@ -25,6 +30,7 @@ export async function notifyMembers(
       kind: n.kind,
       title: n.title,
       body: n.body,
+      params: n.params ? (Object.fromEntries(Object.entries(n.params).filter(([, v]) => v !== null && v !== undefined)) as Record<string, string | number>) : undefined,
       link: n.link,
       severity: n.severity ?? "info",
     })),

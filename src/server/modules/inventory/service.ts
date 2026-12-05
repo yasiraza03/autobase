@@ -16,6 +16,7 @@ import {
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError, zodFieldErrors } from "@/lib/errors";
 import { audit } from "@/server/audit";
 import { assertCan, type ServiceContext } from "@/server/authz";
+import { msg } from "@/i18n/msg";
 import { nextNumber } from "@/server/numbering";
 
 export type MovementType = (typeof stockMovements.$inferInsert)["movementType"];
@@ -50,11 +51,11 @@ export async function getWarehouse(tx: Executor, ctx: ServiceContext, warehouseI
     .from(warehouses)
     .where(and(eq(warehouses.tenantId, ctx.tenantId), eq(warehouses.id, warehouseId)))
     .limit(1);
-  if (!wh) throw new NotFoundError("Warehouse not found.");
+  if (!wh) throw new NotFoundError(msg("Warehouse not found."));
   if (ctx.allowedBranchIds && !ctx.allowedBranchIds.includes(wh.branchId)) {
-    throw new ForbiddenError("You do not have access to this warehouse's branch.");
+    throw new ForbiddenError(msg("You do not have access to this warehouse's branch."));
   }
-  if (!wh.isActive) throw new ConflictError(`Warehouse "${wh.name}" is inactive.`);
+  if (!wh.isActive) throw new ConflictError(msg("Warehouse \"{name}\" is inactive.")).with({ name: wh.name });
   return wh;
 }
 
@@ -78,7 +79,7 @@ export async function loadProducts(tx: Executor, ctx: ServiceContext, ids: strin
     .select()
     .from(products)
     .where(and(eq(products.tenantId, ctx.tenantId), inArray(products.id, unique)));
-  if (rows.length !== unique.length) throw new NotFoundError("One or more products were not found.");
+  if (rows.length !== unique.length) throw new NotFoundError(msg("One or more products were not found."));
   return new Map(rows.map((r) => [r.id, r]));
 }
 
@@ -92,7 +93,7 @@ export async function loadProducts(tx: Executor, ctx: ServiceContext, ids: strin
  * Must run inside a tenant transaction.
  */
 export async function applyMovement(tx: Tx, ctx: ServiceContext, input: MovementInput): Promise<MovementResult> {
-  if (!Number.isInteger(input.qty) || input.qty === 0) throw new ValidationError("Quantity must be a non-zero whole number.");
+  if (!Number.isInteger(input.qty) || input.qty === 0) throw new ValidationError(msg("Quantity must be a non-zero whole number."));
   await tx
     .insert(inventoryBalances)
     .values({ tenantId: ctx.tenantId, warehouseId: input.warehouseId, productId: input.productId })
@@ -104,19 +105,19 @@ export async function applyMovement(tx: Tx, ctx: ServiceContext, input: Movement
       where warehouse_id = ${input.warehouseId} and product_id = ${input.productId} and tenant_id = ${ctx.tenantId}
       for update`),
   )[0];
-  if (!locked) throw new NotFoundError("Inventory balance not found.");
+  if (!locked) throw new NotFoundError(msg("Inventory balance not found."));
   const onHand = Number(locked.qty_on_hand);
 
   if (input.qty < 0 && onHand + input.qty < 0) {
     const allow = input.allowNegative ?? ctx.tenant.allowNegativeStock;
     if (!allow) {
       const [p] = await tx.select({ sku: products.sku, name: products.name }).from(products).where(eq(products.id, input.productId));
-      throw new ConflictError(`Not enough stock for ${p?.sku ?? "product"} (${p?.name ?? ""}): ${Math.max(onHand, 0)} available, ${-input.qty} needed.`);
+      throw new ConflictError(msg("Not enough stock for {sku} ({name}): {available} available, {needed} needed.")).with({ sku: p?.sku ?? "—", name: p?.name ?? "", available: Math.max(onHand, 0), needed: -input.qty });
     }
   }
 
   const blendCost = input.qty > 0 && input.unitCost !== undefined && COST_BEARING.has(input.type);
-  if (blendCost && !/^\d+(\.\d{1,4})?$/.test(input.unitCost!)) throw new ValidationError("Invalid unit cost.");
+  if (blendCost && !/^\d+(\.\d{1,4})?$/.test(input.unitCost!)) throw new ValidationError(msg("Invalid unit cost."));
   const cost = blendCost ? input.unitCost! : null;
 
   const updated = rowsOf<{ qty_on_hand: number; avg_cost: string; prev_avg: string }>(
@@ -164,21 +165,21 @@ export async function applyMovement(tx: Tx, ctx: ServiceContext, input: Movement
 
 export const adjustmentSchema = z
   .object({
-    warehouseId: z.string().uuid("Choose a warehouse."),
-    productId: z.string().uuid("Choose a product."),
+    warehouseId: z.string().uuid(msg("Choose a warehouse.")),
+    productId: z.string().uuid(msg("Choose a product.")),
     type: z.enum(["opening_stock", "adjustment", "damage"]),
     direction: z.enum(["in", "out"]).default("in"),
-    qty: z.coerce.number().int("Whole numbers only.").positive("Enter a quantity greater than zero.").max(1_000_000),
+    qty: z.coerce.number().int(msg("Whole numbers only.")).positive(msg("Enter a quantity greater than zero.")).max(1_000_000),
     unitCost: z
       .string()
       .trim()
-      .regex(/^\d+(\.\d{1,4})?$/, "Enter a valid cost.")
+      .regex(/^\d+(\.\d{1,4})?$/, msg("Enter a valid cost."))
       .optional()
       .or(z.literal("").transform(() => undefined)),
     notes: z.string().trim().max(500).optional(),
   })
-  .refine((d) => d.type !== "opening_stock" || d.unitCost !== undefined, { path: ["unitCost"], message: "Opening stock needs a unit cost." })
-  .refine((d) => d.notes || d.type === "opening_stock", { path: ["notes"], message: "Give a reason for this adjustment." });
+  .refine((d) => d.type !== "opening_stock" || d.unitCost !== undefined, { path: ["unitCost"], message: msg("Opening stock needs a unit cost.") })
+  .refine((d) => d.notes || d.type === "opening_stock", { path: ["notes"], message: msg("Give a reason for this adjustment.") });
 
 export async function adjustStock(tx: Tx, ctx: ServiceContext, input: unknown) {
   assertCan(ctx, "inventory.adjust");
@@ -220,7 +221,7 @@ export const transferSchema = z.object({
   notes: z.string().trim().max(500).optional(),
   items: z
     .array(z.object({ productId: z.string().uuid(), qty: z.coerce.number().int().positive() }))
-    .min(1, "Add at least one product."),
+    .min(1, msg("Add at least one product.")),
 });
 
 export async function createTransfer(tx: Tx, ctx: ServiceContext, input: unknown) {
@@ -228,7 +229,7 @@ export async function createTransfer(tx: Tx, ctx: ServiceContext, input: unknown
   const parsed = transferSchema.safeParse(input);
   if (!parsed.success) throw new ValidationError(undefined, zodFieldErrors(parsed.error.issues));
   const d = parsed.data;
-  if (d.fromWarehouseId === d.toWarehouseId) throw new ValidationError("Source and destination must differ.", { toWarehouseId: ["Choose a different warehouse."] });
+  if (d.fromWarehouseId === d.toWarehouseId) throw new ValidationError(msg("Source and destination must differ."), { toWarehouseId: [msg("Choose a different warehouse.")] });
   await getWarehouse(tx, ctx, d.fromWarehouseId);
   await getWarehouse(tx, ctx, d.toWarehouseId);
   await loadProducts(tx, ctx, d.items.map((i) => i.productId));
@@ -258,7 +259,7 @@ export async function createTransfer(tx: Tx, ctx: ServiceContext, input: unknown
 
 async function loadTransfer(tx: Executor, ctx: ServiceContext, id: string) {
   const [t] = await tx.select().from(stockTransfers).where(and(eq(stockTransfers.tenantId, ctx.tenantId), eq(stockTransfers.id, id)));
-  if (!t) throw new NotFoundError("Transfer not found.");
+  if (!t) throw new NotFoundError(msg("Transfer not found."));
   const items = await tx.select().from(stockTransferItems).where(eq(stockTransferItems.transferId, id));
   return { ...t, items };
 }
@@ -266,7 +267,7 @@ async function loadTransfer(tx: Executor, ctx: ServiceContext, id: string) {
 export async function receiveTransfer(tx: Tx, ctx: ServiceContext, id: string) {
   assertCan(ctx, "inventory.transfer");
   const t = await loadTransfer(tx, ctx, id);
-  if (t.status !== "in_transit") throw new ConflictError(`Transfer ${t.number} is already ${t.status.replace("_", " ")}.`);
+  if (t.status !== "in_transit") throw new ConflictError(t.status === "received" ? msg("Transfer {number} is already received.") : msg("Transfer {number} is already cancelled.")).with({ number: t.number });
   await getWarehouse(tx, ctx, t.toWarehouseId);
   for (const item of t.items) {
     await applyMovement(tx, ctx, {
@@ -286,7 +287,7 @@ export async function receiveTransfer(tx: Tx, ctx: ServiceContext, id: string) {
 export async function cancelTransfer(tx: Tx, ctx: ServiceContext, id: string) {
   assertCan(ctx, "inventory.transfer");
   const t = await loadTransfer(tx, ctx, id);
-  if (t.status !== "in_transit") throw new ConflictError(`Only in-transit transfers can be cancelled.`);
+  if (t.status !== "in_transit") throw new ConflictError(msg("Only in-transit transfers can be cancelled."));
   for (const item of t.items) {
     await applyMovement(tx, ctx, {
       warehouseId: t.fromWarehouseId,
@@ -351,10 +352,10 @@ export async function createStockCount(tx: Tx, ctx: ServiceContext, warehouseId:
 export async function recordCountedQuantities(tx: Tx, ctx: ServiceContext, countId: string, counted: Record<string, number | null>) {
   assertCan(ctx, "inventory.count");
   const [count] = await tx.select().from(stockCounts).where(and(eq(stockCounts.tenantId, ctx.tenantId), eq(stockCounts.id, countId)));
-  if (!count) throw new NotFoundError("Stock count not found.");
-  if (count.status !== "open") throw new ConflictError("This count has already been posted.");
+  if (!count) throw new NotFoundError(msg("Stock count not found."));
+  if (count.status !== "open") throw new ConflictError(msg("This count has already been posted."));
   for (const [itemId, qty] of Object.entries(counted)) {
-    if (qty !== null && (!Number.isInteger(qty) || qty < 0)) throw new ValidationError("Counted quantities must be whole numbers ≥ 0.");
+    if (qty !== null && (!Number.isInteger(qty) || qty < 0)) throw new ValidationError(msg("Counted quantities must be whole numbers ≥ 0."));
     await tx
       .update(stockCountItems)
       .set({ countedQty: qty })
@@ -366,8 +367,8 @@ export async function recordCountedQuantities(tx: Tx, ctx: ServiceContext, count
 export async function postStockCount(tx: Tx, ctx: ServiceContext, countId: string) {
   assertCan(ctx, "inventory.count");
   const [count] = await tx.select().from(stockCounts).where(and(eq(stockCounts.tenantId, ctx.tenantId), eq(stockCounts.id, countId)));
-  if (!count) throw new NotFoundError("Stock count not found.");
-  if (count.status !== "open") throw new ConflictError("This count has already been posted.");
+  if (!count) throw new NotFoundError(msg("Stock count not found."));
+  if (count.status !== "open") throw new ConflictError(msg("This count has already been posted."));
   const items = await tx.select().from(stockCountItems).where(eq(stockCountItems.countId, countId));
   let corrections = 0;
   for (const item of items) {
@@ -508,7 +509,7 @@ export async function listMovements(
 
 export async function getStockCount(tx: Executor, ctx: ServiceContext, id: string) {
   const [count] = await tx.select().from(stockCounts).where(and(eq(stockCounts.tenantId, ctx.tenantId), eq(stockCounts.id, id)));
-  if (!count) throw new NotFoundError("Stock count not found.");
+  if (!count) throw new NotFoundError(msg("Stock count not found."));
   const items = await tx
     .select({ id: stockCountItems.id, productId: stockCountItems.productId, expectedQty: stockCountItems.expectedQty, countedQty: stockCountItems.countedQty, sku: products.sku, name: products.name })
     .from(stockCountItems)

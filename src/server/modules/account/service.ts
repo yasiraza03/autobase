@@ -4,10 +4,11 @@ import { z } from "zod";
 import { getDb, type Executor } from "@/db/client";
 import { auditLogs, userSessions, users } from "@/db/schema";
 import { NotFoundError, ValidationError, zodFieldErrors } from "@/lib/errors";
+import { msg } from "@/i18n/msg";
 import { audit } from "@/server/audit";
 import { assertCan, type ServiceContext } from "@/server/authz";
 
-const profileSchema = z.object({ fullName: z.string().trim().min(2, "Enter your name.").max(120) });
+const profileSchema = z.object({ fullName: z.string().trim().min(2, msg("Enter your name.")).max(120) });
 
 export async function updateProfile(userId: string, input: unknown) {
   const r = profileSchema.safeParse(input);
@@ -21,7 +22,7 @@ export async function updateProfile(userId: string, input: unknown) {
 export async function revokeOwnSession(userId: string, sessionId: string) {
   const db = await getDb();
   const rows = await db.delete(userSessions).where(and(eq(userSessions.id, sessionId), eq(userSessions.userId, userId))).returning({ id: userSessions.id });
-  if (!rows.length) throw new NotFoundError("Session not found.");
+  if (!rows.length) throw new NotFoundError(msg("Session not found."));
   await audit(db, { tenantId: null, actorUserId: userId, action: "auth.session_revoked", entityType: "user_session", entityId: sessionId });
 }
 

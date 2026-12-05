@@ -14,12 +14,19 @@ import { formatDateTime } from "@/lib/dates";
 import { isAppError } from "@/lib/errors";
 import { can, requireTenant } from "@/server/context";
 import { getSaleDetail } from "@/server/modules/sales/service";
+import { getT } from "@/i18n/server";
+import { msg } from "@/i18n/msg";
 import { voidSaleAction } from "../actions";
 
-export const metadata: Metadata = { title: "Sale" };
+const PRICE_TIER_LABELS: Record<string, string> = { retail: msg("Retail"), wholesale: msg("Wholesale") };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Sale") };
+}
 
 export default async function SalePage({ params, searchParams }: PageProps<"/sales/[id]">) {
   const ctx = await requireTenant("sales.view");
+  const t = await getT();
   const { id } = await params;
   const sp = await searchParams;
   const d = await pageData(ctx, (tx) => getSaleDetail(tx, ctx, id)).catch((e) => {
@@ -34,38 +41,38 @@ export default async function SalePage({ params, searchParams }: PageProps<"/sal
   return (
     <div>
       <PageHeader
-        title={`Invoice ${s.number}`}
-        crumbs={[{ href: "/sales", label: "Sales" }, { label: s.number }]}
-        description={<span className="flex flex-wrap items-center gap-2">{formatDateTime(s.createdAt, tz)} · {d.warehouseName} · by {d.userName}{s.status === "voided" ? <Badge tone="danger">Voided</Badge> : <Badge tone="success">Completed</Badge>}{s.origin === "offline" ? <Badge tone="info">Rung up offline</Badge> : null}{s.stockConflict ? <Badge tone="warning">Stock conflict</Badge> : null}</span>}
+        title={t("Invoice {number}", { number: s.number })}
+        crumbs={[{ href: "/sales", label: t("Sales") }, { label: s.number }]}
+        description={<span className="flex flex-wrap items-center gap-2"><span dir="ltr">{formatDateTime(s.createdAt, tz)}</span> · {d.warehouseName} · {t("by {name}", { name: d.userName ?? "—" })}{s.status === "voided" ? <Badge tone="danger">{t("Voided")}</Badge> : <Badge tone="success">{t("Completed")}</Badge>}{s.origin === "offline" ? <Badge tone="info">{t("Rung up offline")}</Badge> : null}{s.stockConflict ? <Badge tone="warning">{t("Stock conflict")}</Badge> : null}</span>}
         actions={
           <>
-            <a href={`/print/sales/${s.id}`} target="_blank" rel="noopener" className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-sm font-medium shadow-card hover:bg-surface-2"><Printer className="h-4 w-4" /> Receipt</a>
-            {returnable && can(ctx, "sales.return") ? <ButtonLink href={`/sales/${s.id}/return`}><Undo2 className="h-4 w-4" /> Return items</ButtonLink> : null}
+            <a href={`/print/sales/${s.id}`} target="_blank" rel="noopener" className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-sm font-medium shadow-card hover:bg-surface-2"><Printer className="h-4 w-4" /> {t("Receipt")}</a>
+            {returnable && can(ctx, "sales.return") ? <ButtonLink href={`/sales/${s.id}/return`}><Undo2 className="h-4 w-4" /> {t("Return items")}</ButtonLink> : null}
           </>
         }
       />
       <div className="space-y-3">
-        {sp.voided ? <Notice tone="success">Sale voided. Stock was returned and payments reversed.</Notice> : null}
-        {typeof sp.returned === "string" ? <Notice tone="success">Return {sp.returned} recorded.</Notice> : null}
-        {s.stockConflict ? <Notice tone="warning" title="Sold more than recorded stock">This sale was made offline when the system showed less stock than was sold. Count the item and correct stock if needed.</Notice> : null}
-        {s.status === "voided" ? <Notice tone="danger" title="Voided">{s.voidReason} — {formatDateTime(s.voidedAt, tz)}</Notice> : null}
+        {sp.voided ? <Notice tone="success">{t("Sale voided. Stock was returned and payments reversed.")}</Notice> : null}
+        {typeof sp.returned === "string" ? <Notice tone="success">{t("Return {number} recorded.", { number: sp.returned })}</Notice> : null}
+        {s.stockConflict ? <Notice tone="warning" title={t("Sold more than recorded stock")}>{t("This sale was made offline when the system showed less stock than was sold. Count the item and correct stock if needed.")}</Notice> : null}
+        {s.status === "voided" ? <Notice tone="danger" title={t("Voided")}>{s.voidReason} — <span dir="ltr">{formatDateTime(s.voidedAt, tz)}</span></Notice> : null}
       </div>
       <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Items" />
+            <CardHeader title={t("Items")} />
             <Table>
-              <THead><tr><Th>Item</Th><Th className="text-right">Qty</Th><Th className="text-right">Unit price</Th><Th className="text-right">Discount</Th><Th className="text-right">Tax</Th><Th className="text-right">Total</Th>{d.canSeeCost ? <Th className="text-right">Unit cost</Th> : null}</tr></THead>
+              <THead><tr><Th>{t("Item")}</Th><Th className="text-end">{t("Qty")}</Th><Th className="text-end">{t("Unit price")}</Th><Th className="text-end">{t("Discount")}</Th><Th className="text-end">{t("Tax")}</Th><Th className="text-end">{t("Total")}</Th>{d.canSeeCost ? <Th className="text-end">{t("Unit cost")}</Th> : null}</tr></THead>
               <TBody>
                 {d.items.map((i) => (
                   <Tr key={i.id}>
-                    <Td><Link href={`/products/${i.productId}`} className="hover:text-accent">{i.description}</Link><div className="font-mono text-xs text-subtle">{i.sku}</div>{i.returnedQty > 0 ? <Badge tone="warning">{i.returnedQty} returned</Badge> : null}</Td>
-                    <Td className="tabular text-right">{i.qty}</Td>
-                    <Td className="text-right"><Money value={i.unitPrice} /></Td>
-                    <Td className="text-right"><Money value={i.discount} muted /></Td>
-                    <Td className="text-right"><Money value={i.tax} muted /></Td>
-                    <Td className="text-right font-medium"><Money value={i.lineTotal} /></Td>
-                    {d.canSeeCost ? <Td className="text-right"><Money value={i.unitCost} muted /></Td> : null}
+                    <Td><Link href={`/products/${i.productId}`} className="hover:text-accent">{i.description}</Link><div className="font-mono text-xs text-subtle">{i.sku}</div>{i.returnedQty > 0 ? <Badge tone="warning">{t("{n} returned", { n: i.returnedQty })}</Badge> : null}</Td>
+                    <Td className="tabular text-end">{i.qty}</Td>
+                    <Td className="text-end"><Money value={i.unitPrice} /></Td>
+                    <Td className="text-end"><Money value={i.discount} muted /></Td>
+                    <Td className="text-end"><Money value={i.tax} muted /></Td>
+                    <Td className="text-end font-medium"><Money value={i.lineTotal} /></Td>
+                    {d.canSeeCost ? <Td className="text-end"><Money value={i.unitCost} muted /></Td> : null}
                   </Tr>
                 ))}
               </TBody>
@@ -73,11 +80,11 @@ export default async function SalePage({ params, searchParams }: PageProps<"/sal
           </Card>
           {d.returns.length ? (
             <Card>
-              <CardHeader title="Returns" />
+              <CardHeader title={t("Returns")} />
               <Table>
-                <THead><tr><Th>Return</Th><Th>Date</Th><Th>Reason</Th><Th className="text-right">Value</Th><Th className="text-right">Refunded</Th><Th className="text-right">Credited</Th></tr></THead>
+                <THead><tr><Th>{t("Return")}</Th><Th>{t("Date")}</Th><Th>{t("Reason")}</Th><Th className="text-end">{t("Value")}</Th><Th className="text-end">{t("Refunded")}</Th><Th className="text-end">{t("Credited")}</Th></tr></THead>
                 <TBody>{d.returns.map((r) => (
-                  <Tr key={r.id}><Td className="font-medium">{r.number}</Td><Td className="text-xs text-muted">{formatDateTime(r.createdAt, tz)}</Td><Td>{r.reason}</Td><Td className="text-right"><Money value={r.total} /></Td><Td className="text-right"><Money value={r.refundAmount} /></Td><Td className="text-right"><Money value={r.creditedAmount} /></Td></Tr>
+                  <Tr key={r.id}><Td className="font-medium">{r.number}</Td><Td className="text-xs text-muted"><span dir="ltr">{formatDateTime(r.createdAt, tz)}</span></Td><Td>{r.reason}</Td><Td className="text-end"><Money value={r.total} /></Td><Td className="text-end"><Money value={r.refundAmount} /></Td><Td className="text-end"><Money value={r.creditedAmount} /></Td></Tr>
                 ))}</TBody>
               </Table>
             </Card>
@@ -85,32 +92,32 @@ export default async function SalePage({ params, searchParams }: PageProps<"/sal
         </div>
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Summary" />
+            <CardHeader title={t("Summary")} />
             <CardBody className="space-y-1.5 text-sm">
-              <div className="flex justify-between"><span className="text-muted">Subtotal</span><Money value={s.subtotal} /></div>
-              <div className="flex justify-between"><span className="text-muted">Discounts</span><Money value={s.discountTotal} /></div>
-              <div className="flex justify-between"><span className="text-muted">Tax</span><Money value={s.taxTotal} /></div>
-              <div className="flex justify-between border-t border-border pt-1.5 font-semibold"><span>Total</span><Money value={s.total} /></div>
+              <div className="flex justify-between"><span className="text-muted">{t("Subtotal")}</span><Money value={s.subtotal} /></div>
+              <div className="flex justify-between"><span className="text-muted">{t("Discounts")}</span><Money value={s.discountTotal} /></div>
+              <div className="flex justify-between"><span className="text-muted">{t("Tax")}</span><Money value={s.taxTotal} /></div>
+              <div className="flex justify-between border-t border-border pt-1.5 font-semibold"><span>{t("Total")}</span><Money value={s.total} /></div>
               {d.payments.map((p) => <div key={p.id} className="flex justify-between text-muted"><span>{p.methodName}{p.reference ? ` · ${p.reference}` : ""}</span><Money value={p.amount} muted /></div>)}
-              {due > 0 && s.status === "completed" ? <div className="flex justify-between font-medium text-warning"><span>On account</span><Money value={due.toFixed(2)} /></div> : null}
-              {profit !== null ? <div className="flex justify-between border-t border-border pt-1.5"><span className="text-muted">Gross profit (at sale)</span><Money value={profit.toFixed(2)} /></div> : null}
+              {due > 0 && s.status === "completed" ? <div className="flex justify-between font-medium text-warning"><span>{t("On account")}</span><Money value={due.toFixed(2)} /></div> : null}
+              {profit !== null ? <div className="flex justify-between border-t border-border pt-1.5"><span className="text-muted">{t("Gross profit (at sale)")}</span><Money value={profit.toFixed(2)} /></div> : null}
             </CardBody>
           </Card>
           <Card>
-            <CardHeader title="Customer" />
+            <CardHeader title={t("Customer")} />
             <CardBody>
-              <DescList items={[{ label: "Name", value: d.customerName && s.customerId ? <Link href={`/customers/${s.customerId}`} className="text-accent hover:underline">{d.customerName}</Link> : "Walk-in" }, { label: "Phone", value: d.customerPhone }, { label: "Price tier", value: s.priceTier }, { label: "Note", value: s.notes }]} />
+              <DescList items={[{ label: t("Name"), value: d.customerName && s.customerId ? <Link href={`/customers/${s.customerId}`} className="text-accent hover:underline">{d.customerName}</Link> : t("Walk-in") }, { label: t("Phone"), value: d.customerPhone ? <span dir="ltr">{d.customerPhone}</span> : null }, { label: t("Price tier"), value: s.priceTier ? t(PRICE_TIER_LABELS[s.priceTier] ?? s.priceTier) : null }, { label: t("Note"), value: s.notes }]} />
             </CardBody>
           </Card>
           {s.status === "completed" && can(ctx, "sales.void") && d.returns.length === 0 ? (
             <Card className="border-danger/30">
-              <CardHeader title="Void sale" description="Reverses stock, payments and the customer balance. Use only for mistakes; use returns for goods coming back." />
+              <CardHeader title={t("Void sale")} description={t("Reverses stock, payments and the customer balance. Use only for mistakes; use returns for goods coming back.")} />
               <CardBody>
                 <ActionForm action={voidSaleAction} className="space-y-3">
                   <input type="hidden" name="id" value={s.id} />
-                  <Field label="Reason" name="reason"><Input id="reason" name="reason" placeholder="e.g. Entered twice" /></Field>
-                  <Field label="Type VOID to confirm" name="confirm"><Input id="confirm" name="confirm" autoComplete="off" /></Field>
-                  <SubmitButton variant="danger" pendingLabel="Voiding…">Void this sale</SubmitButton>
+                  <Field label={t("Reason")} name="reason"><Input id="reason" name="reason" placeholder={t("e.g. Entered twice")} /></Field>
+                  <Field label={t("Type VOID to confirm")} name="confirm"><Input id="confirm" name="confirm" autoComplete="off" /></Field>
+                  <SubmitButton variant="danger" pendingLabel={t("Voiding…")}>{t("Void this sale")}</SubmitButton>
                 </ActionForm>
               </CardBody>
             </Card>

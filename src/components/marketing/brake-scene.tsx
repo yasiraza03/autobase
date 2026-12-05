@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { useT } from "@/i18n/client";
+import { msg } from "@/i18n/msg";
 
 /**
  * "Exploded assembly": the front brake corner of a 2001 Honda Civic (7th gen),
@@ -17,11 +19,11 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 export type Callout = { id: string; title: string; meta: string; signal?: boolean; at: number };
 
 export const CALLOUTS: Callout[] = [
-  { id: "pads", title: "Brake pads", meta: "Fits your 2001 Civic · verified", signal: true, at: 0.1 },
-  { id: "disc", title: "Brake disc", meta: "Genuine or aftermarket", at: 0.3 },
-  { id: "caliper", title: "Caliper", meta: "In stock · main shop", at: 0.42 },
-  { id: "hub", title: "Wheel hub", meta: "4 studs", at: 0.55 },
-  { id: "nuts", title: "Wheel nuts", meta: "Set of 4", at: 0.66 },
+  { id: "pads", title: msg("Brake pads"), meta: msg("Fits your 2001 Civic · verified"), signal: true, at: 0.1 },
+  { id: "disc", title: msg("Brake disc"), meta: msg("Genuine or aftermarket"), at: 0.3 },
+  { id: "caliper", title: msg("Caliper"), meta: msg("In stock · main shop"), at: 0.42 },
+  { id: "hub", title: msg("Wheel hub"), meta: msg("4 studs"), at: 0.55 },
+  { id: "nuts", title: msg("Wheel nuts"), meta: msg("Set of 4"), at: 0.66 },
 ];
 
 type Props = {
@@ -66,6 +68,7 @@ function extrude(shape: THREE.Shape, depth: number, bevel = 0.008, curveSegments
 }
 
 export function BrakeScene({ progress, reducedMotion, onReady, onFail }: Props) {
+  const t = useT();
   const mount = useRef<HTMLDivElement>(null);
   const labels = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -355,8 +358,8 @@ export function BrakeScene({ progress, reducedMotion, onReady, onFail }: Props) 
             <span className={`absolute -left-[3px] -top-[3px] h-[7px] w-[7px] rounded-full border ${c.signal ? "border-signal bg-signal" : "border-fg bg-bg"}`} />
             <span className={`absolute left-0 top-0 h-px w-14 origin-left -rotate-[28deg] group-data-[side=l]:rotate-[208deg] ${c.signal ? "bg-signal" : "bg-fg/50"}`} />
             <div className="absolute left-[50px] top-[-42px] whitespace-nowrap rounded-sm bg-bg/80 px-2 py-1 backdrop-blur-[2px] group-data-[side=l]:left-auto group-data-[side=l]:right-[50px] group-data-[side=l]:text-right">
-              <div className={`text-[13px] font-semibold tracking-[-0.01em] ${c.signal ? "text-accent" : "text-fg"}`}>{c.title}</div>
-              <div className="hidden text-[11.5px] text-muted sm:block">{c.meta}</div>
+              <div dir="auto" className={`text-[13px] font-semibold tracking-[-0.01em] ${c.signal ? "text-accent" : "text-fg"}`}>{t(c.title)}</div>
+              <div dir="auto" className="hidden text-[11.5px] text-muted sm:block">{t(c.meta)}</div>
             </div>
           </div>
         ))}

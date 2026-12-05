@@ -2,12 +2,13 @@ import { desc, eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { mailOutbox } from "@/db/schema";
 
-/** Extract the token from the latest outbox email to `to` containing `/path?token=`. */
-export async function linkTokenFromMail(db: Db, to: string, path: string): Promise<string> {
+/** The 6-digit code in the latest outbox email to `to` whose subject matches. */
+export async function codeFromMail(db: Db, to: string, subject: RegExp): Promise<string> {
   const rows = await db.select().from(mailOutbox).where(eq(mailOutbox.toAddress, to)).orderBy(desc(mailOutbox.createdAt));
   for (const r of rows) {
-    const m = r.body.match(new RegExp(`/${path}\\?token=([A-Za-z0-9_-]+)`));
+    if (!subject.test(r.subject)) continue;
+    const m = r.body.match(/\b(\d{6})\b/);
     if (m) return m[1];
   }
-  throw new Error(`No ${path} email for ${to}`);
+  throw new Error(`No code email matching ${subject} for ${to}`);
 }

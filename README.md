@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Autobase
 
-## Getting Started
+Business software for car and bike spare-parts shops in Pakistan. It covers parts
+that fit (Civic, City, CG125 and more), a counter that works offline, stock across
+branches, buying, udhaar and reports. Everything runs in **English and Urdu**.
 
-First, run the development server:
+Stack: Next.js 16, React 19, Tailwind CSS 4, Drizzle ORM, and an embedded Postgres
+(PGlite) for local work. No Docker, no external database needed.
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev            # runs database migrations, then starts http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000, choose **Set up your shop**, and sign up.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Data lives in `./.data/pglite`. `pnpm db:reset` wipes it.
+- `pnpm db:seed` adds a labelled demo business with sample data.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Email codes (sign-up and password reset)
 
-## Learn More
+After sign-up, Autobase emails a 6-digit code. Forgotten passwords work the same
+way. Codes expire after 10 minutes, allow 5 tries, and a new code cancels the old one.
 
-To learn more about Next.js, take a look at the following resources:
+By default nothing is sent: every email appears at
+http://localhost:3000/dev/mailbox, so you can test without an email account.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+To send real email, copy `.env.example` to `.env.local` and set `MAIL_TRANSPORT=smtp`
+with one of the free options described there:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Gmail**: turn on 2-Step Verification, create an App password, and use
+  `smtp.gmail.com`, port 465. About 500 emails a day.
+- **Brevo**: free plan, 300 emails a day. Use `smtp-relay.brevo.com`, port 587.
 
-## Deploy on Vercel
+Restart `pnpm dev` after changing `.env.local`. Never commit `.env.local`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Languages
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Everyone can switch between English and اردو from the globe menu in every header.
+The choice is saved on the device and on the account, so emails arrive in the same
+language. Urdu screens are right-to-left. How translation works, and the Urdu word
+list, are in [docs/I18N.md](docs/I18N.md).
+
+## Checks
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test           # unit + integration tests, including the translation check
+```

@@ -1,43 +1,56 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/misc";
-import { ButtonLink } from "@/components/ui/button";
 import { AuthHeading } from "@/components/auth/auth-heading";
+import { CodeInput } from "@/components/auth/code-input";
 import { PasswordInput } from "@/components/auth/password-input";
-import { resetPasswordAction } from "../actions";
+import { ResendCode } from "@/components/auth/resend-code";
+import { devMailboxEnabled } from "@/server/mail";
+import { getT } from "@/i18n/server";
+import { resendResetCodeAction, resetPasswordAction } from "../actions";
 
-export const metadata: Metadata = { title: "Choose a new password" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Choose a new password") };
+}
 
 export default async function ResetPasswordPage({ searchParams }: PageProps<"/reset-password">) {
   const sp = await searchParams;
-  const token = typeof sp.token === "string" ? sp.token : "";
-  if (!token) {
-    return (
-      <div className="space-y-6">
-        <AuthHeading kicker="Reset link missing" title="Open the link from your email">
-          This page needs the link we emailed you. If you can&apos;t find it, ask for a new one.
-        </AuthHeading>
-        <ButtonLink href="/forgot-password" variant="primary" size="lg" className="w-full">Send me a new link</ButtonLink>
-        <p className="text-[14px]"><Link href="/login" className="font-medium text-accent hover:underline">Back to sign in</Link></p>
-      </div>
-    );
-  }
+  const t = await getT();
+  const email = typeof sp.email === "string" ? sp.email.trim().toLowerCase() : "";
+  if (!email) redirect("/forgot-password");
   return (
     <div>
-      <AuthHeading kicker="Almost done" title="Choose a new password" />
-      <div className="mt-6"><Notice tone="info">For safety, every device signed in to your account will be signed out.</Notice></div>
+      <AuthHeading kicker={t("Check your email")} title={t("Choose a new password")}>
+        {t("If {email} has an account, we've sent it a 6-digit code. It works for 10 minutes.", { email })}
+      </AuthHeading>
+      {devMailboxEnabled() ? (
+        <p className="mt-6 rounded-md border border-dashed border-border-strong px-3 py-2 text-[13.5px] text-muted">
+          {t("Running locally without an email service: codes appear in the")} <Link href="/dev/mailbox" target="_blank" className="font-medium text-accent hover:underline">{t("dev mailbox")}</Link>.
+        </p>
+      ) : null}
       <ActionForm action={resetPasswordAction} className="mt-8 space-y-5">
-        <input type="hidden" name="token" value={token} />
-        <Field label="New password" name="password" htmlFor="password" hint="At least 10 characters.">
-          <PasswordInput id="password" name="password" autoComplete="new-password" required autoFocus />
+        <input type="hidden" name="email" value={email} />
+        <Field label={t("Code from the email")} name="code">
+          <CodeInput />
         </Field>
-        <Field label="Type it again" name="confirmPassword" htmlFor="confirmPassword">
+        <Field label={t("New password")} name="password" htmlFor="password" hint={t("At least 10 characters.")}>
+          <PasswordInput id="password" name="password" autoComplete="new-password" required />
+        </Field>
+        <Field label={t("Type it again")} name="confirmPassword" htmlFor="confirmPassword">
           <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" required />
         </Field>
-        <SubmitButton size="lg" className="w-full" pendingLabel="Saving…">Save new password</SubmitButton>
+        <Notice tone="info">{t("For safety, every device signed in to your account will be signed out.")}</Notice>
+        <SubmitButton size="lg" className="w-full" pendingLabel={t("Saving…")}>{t("Save new password")}</SubmitButton>
       </ActionForm>
+      <div className="mt-10 border-t border-border pt-6">
+        <ResendCode action={resendResetCodeAction} email={email} label={t("Send a new code")} />
+        <p className="mt-5 text-[13.5px] text-subtle">
+          <Link href="/forgot-password" className="font-medium text-accent hover:underline">{t("Use a different email")}</Link>
+        </p>
+      </div>
     </div>
   );
 }

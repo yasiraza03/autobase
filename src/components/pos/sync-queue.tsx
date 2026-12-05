@@ -5,10 +5,19 @@ import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, CloudOff, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/money";
+import { useT } from "@/i18n/client";
+import { msg } from "@/i18n/msg";
 import { listQueuedSales, removeQueuedSale, retryQueuedSale, subscribeQueue, syncQueue, type QueuedSale } from "@/lib/client/offline-queue";
+
+/**
+ * Fixed English messages the offline queue stores on the device (src/lib/client/offline-queue.ts).
+ * They stay English in storage and are translated when shown.
+ */
+msg("Network unavailable");
 
 /** Device-local view of POS sales waiting to sync, synced recently, or needing review. */
 export function SyncQueue({ tenantId }: { tenantId: string }) {
+  const t = useT();
   const [rows, setRows] = useState<QueuedSale[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -21,43 +30,43 @@ export function SyncQueue({ tenantId }: { tenantId: string }) {
     setBusy(true);
     const r = await syncQueue(tenantId);
     setBusy(false);
-    setMessage(`${r.synced} synced, ${r.failed} need review, ${r.remaining} still waiting.`);
+    setMessage(t("{synced} synced, {failed} need review, {remaining} still waiting.", { synced: r.synced, failed: r.failed, remaining: r.remaining }));
   };
-  if (!rows) return <p className="p-6 text-sm text-subtle">Loading…</p>;
+  if (!rows) return <p className="p-6 text-sm text-subtle">{t("Loading…")}</p>;
   const pending = rows.filter((r) => r.status === "pending" || r.status === "syncing");
   const failed = rows.filter((r) => r.status === "failed");
   const synced = rows.filter((r) => r.status === "synced");
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <button onClick={syncNow} disabled={busy || pending.length === 0} className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Sync now</button>
+        <button onClick={syncNow} disabled={busy || pending.length === 0} className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} {t("Sync now")}</button>
         {message ? <span className="text-sm text-muted">{message}</span> : null}
       </div>
-      <Section title="Needs review" empty="No rejected sales." rows={failed} render={(r) => (
+      <Section title={t("Needs review")} empty={t("No rejected sales.")} rows={failed} render={(r) => (
         <>
           <XCircle className="h-5 w-5 shrink-0 text-danger" />
           <Info r={r} />
           <div className="flex gap-2">
-            <button onClick={() => retryQueuedSale(r.idempotencyKey)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-2">Retry</button>
-            <button onClick={() => { if (confirm("Remove this sale from this device? It was NOT recorded on the server. Make sure you've re-entered it or settled it with the customer.")) removeQueuedSale(r.idempotencyKey); }} className="rounded-lg px-3 py-1.5 text-xs font-medium text-danger hover:bg-danger-soft">Discard after review</button>
+            <button onClick={() => retryQueuedSale(r.idempotencyKey)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-2">{t("Retry")}</button>
+            <button onClick={() => { if (confirm(t("Remove this sale from this device? It was NOT recorded on the server. Make sure you've re-entered it or settled it with the customer."))) removeQueuedSale(r.idempotencyKey); }} className="rounded-lg px-3 py-1.5 text-xs font-medium text-danger hover:bg-danger-soft">{t("Discard after review")}</button>
           </div>
         </>
       )} />
-      <Section title="Waiting to sync" empty="Nothing waiting. All sales on this device are on the server." rows={pending} render={(r) => (
+      <Section title={t("Waiting to sync")} empty={t("Nothing waiting. All sales on this device are on the server.")} rows={pending} render={(r) => (
         <>
           <CloudOff className="h-5 w-5 shrink-0 text-warning" />
           <Info r={r} />
-          <Badge tone="warning">{r.status === "syncing" ? "Syncing…" : `Attempt ${r.attempts}`}</Badge>
+          <Badge tone="warning">{r.status === "syncing" ? t("Syncing…") : t("Attempt {n}", { n: r.attempts })}</Badge>
         </>
       )} />
-      <Section title="Synced from this device" empty="No synced sales yet." rows={synced.slice(0, 30)} render={(r) => (
+      <Section title={t("Synced from this device")} empty={t("No synced sales yet.")} rows={synced.slice(0, 30)} render={(r) => (
         <>
           <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
           <Info r={r} />
           <div className="flex items-center gap-2">
-            {r.stockConflict ? <Badge tone="warning">Stock conflict</Badge> : null}
-            {r.saleId ? <Link href={`/sales/${r.saleId}`} className="text-xs font-medium text-accent hover:underline">{r.saleNumber}</Link> : null}
-            <button onClick={() => removeQueuedSale(r.idempotencyKey)} className="text-xs text-subtle hover:text-fg">Clear</button>
+            {r.stockConflict ? <Badge tone="warning">{t("Stock conflict")}</Badge> : null}
+            {r.saleId ? <Link href={`/sales/${r.saleId}`} dir="ltr" className="text-xs font-medium text-accent hover:underline">{r.saleNumber}</Link> : null}
+            <button onClick={() => removeQueuedSale(r.idempotencyKey)} className="text-xs text-subtle hover:text-fg">{t("Clear")}</button>
           </div>
         </>
       )} />
@@ -77,10 +86,11 @@ function Section({ title, empty, rows, render }: { title: string; empty: string;
 }
 
 function Info({ r }: { r: QueuedSale }) {
+  const t = useT();
   return (
     <div className="min-w-0 flex-1 text-sm">
-      <p className="font-medium">{formatMoney(r.summary.total)} · {r.summary.items} item{r.summary.items === 1 ? "" : "s"}{r.summary.customer ? ` · ${r.summary.customer}` : ""}</p>
-      <p className="text-xs text-subtle">{new Date(r.createdAt).toLocaleString()} · ref {r.idempotencyKey.slice(0, 8)}{r.offline ? " · rung up offline" : ""}{r.lastError ? ` · ${r.lastError}` : ""}</p>
+      <p className="font-medium"><span dir="ltr">{formatMoney(r.summary.total)}</span> · {r.summary.items === 1 ? t("1 item") : t("{n} items", { n: r.summary.items })}{r.summary.customer ? ` · ${r.summary.customer}` : ""}</p>
+      <p className="text-xs text-subtle"><span dir="ltr">{new Date(r.createdAt).toLocaleString()}</span> · {t("ref {ref}", { ref: r.idempotencyKey.slice(0, 8) })}{r.offline ? ` · ${t("rung up offline")}` : ""}{r.lastError ? ` · ${t(r.lastError)}` : ""}</p>
     </div>
   );
 }

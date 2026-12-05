@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import { isAppError } from "@/lib/errors";
+import { getT } from "@/i18n/server";
 import { log } from "./log";
 
 export type ActionState<T = unknown> = {
@@ -22,13 +23,21 @@ export const idle: ActionState = { ok: false };
 export async function runAction<T>(fn: () => Promise<{ message?: string; data?: T } | void>): Promise<ActionState<T>> {
   try {
     const r = await fn();
-    return { ok: true, message: r?.message, data: r?.data, at: Date.now() };
+    const t = await getT();
+    return { ok: true, message: r?.message ? t(r.message) : undefined, data: r?.data, at: Date.now() };
   } catch (err) {
     unstable_rethrow(err);
-    if (isAppError(err)) return { ok: false, message: err.message, fieldErrors: err.fieldErrors, at: Date.now() };
+    const t = await getT();
+    if (isAppError(err)) {
+      // Messages are English source strings; translate them for the user's language here.
+      const fieldErrors = err.fieldErrors
+        ? Object.fromEntries(Object.entries(err.fieldErrors).map(([k, v]) => [k, v.map((m) => t(m, err.params))]))
+        : undefined;
+      return { ok: false, message: t(err.template, err.params), fieldErrors, at: Date.now() };
+    }
     const ref = crypto.randomUUID().slice(0, 8);
     log("error", "action_failed", { ref, error: err });
-    return { ok: false, message: `Something went wrong. Nothing was saved. (ref ${ref})`, at: Date.now() };
+    return { ok: false, message: t("Something went wrong. Nothing was saved. (ref {ref})", { ref }), at: Date.now() };
   }
 }
 

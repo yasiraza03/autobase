@@ -1,4 +1,5 @@
 import "server-only";
+import { msg } from "@/i18n/msg";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { rowsOf, type Executor, type Tx } from "@/db/client";
@@ -133,7 +134,7 @@ export async function getVariantPaths(tx: Executor, variantIds: string[]): Promi
 
 export async function getVariantPath(tx: Executor, variantId: string) {
   const p = (await getVariantPaths(tx, [variantId])).get(variantId);
-  if (!p) throw new NotFoundError("Vehicle variant not found.");
+  if (!p) throw new NotFoundError(msg("Vehicle variant not found."));
   return p;
 }
 
@@ -141,7 +142,7 @@ export const manufacturerSchema = z.object({ name: z.string().trim().min(2).max(
 export const modelSchema = z.object({ manufacturerId: z.string().uuid(), categoryCode: z.string().min(2).max(30), name: z.string().trim().min(1).max(80) });
 export const generationSchema = z
   .object({ modelId: z.string().uuid(), name: z.string().trim().min(1).max(80), yearFrom: year, yearTo: year, notes: optText(500) })
-  .refine((d) => !d.yearFrom || !d.yearTo || d.yearFrom <= d.yearTo, { path: ["yearTo"], message: "End year must be after start year." });
+  .refine((d) => !d.yearFrom || !d.yearTo || d.yearFrom <= d.yearTo, { path: ["yearTo"], message: msg("End year must be after start year.") });
 export const variantSchema = z
   .object({
     generationId: z.string().uuid(),
@@ -154,14 +155,14 @@ export const variantSchema = z
     yearTo: year,
     notes: optText(500),
   })
-  .refine((d) => !d.yearFrom || !d.yearTo || d.yearFrom <= d.yearTo, { path: ["yearTo"], message: "End year must be after start year." });
+  .refine((d) => !d.yearFrom || !d.yearTo || d.yearFrom <= d.yearTo, { path: ["yearTo"], message: msg("End year must be after start year.") });
 
 /** Tenant-private catalog additions. Global catalog changes go through the platform import. */
 export async function createManufacturer(tx: Tx, ctx: ServiceContext, input: unknown) {
   assertCan(ctx, "catalog.manage");
   const d = parse(manufacturerSchema, input);
   const [dupe] = await tx.select({ id: vehicleManufacturers.id }).from(vehicleManufacturers).where(sql`lower(${vehicleManufacturers.name}) = ${d.name.toLowerCase()}`);
-  if (dupe) throw new ConflictError(`${d.name} already exists in the catalog.`);
+  if (dupe) throw new ConflictError(msg("{name} already exists in the catalog.")).with({ name: d.name });
   const [m] = await tx.insert(vehicleManufacturers).values({ tenantId: ctx.tenantId, name: d.name, country: d.country }).returning();
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "catalog.manufacturer_created", entityType: "vehicle_manufacturer", entityId: m.id, summary: d.name });
   return m;
@@ -171,14 +172,14 @@ export async function createModel(tx: Tx, ctx: ServiceContext, input: unknown) {
   assertCan(ctx, "catalog.manage");
   const d = parse(modelSchema, input);
   const [cat] = await tx.select().from(vehicleCategories).where(eq(vehicleCategories.code, d.categoryCode));
-  if (!cat) throw new ValidationError(undefined, { categoryCode: ["Unknown vehicle category."] });
+  if (!cat) throw new ValidationError(undefined, { categoryCode: [msg("Unknown vehicle category.")] });
   const [mf] = await tx.select({ id: vehicleManufacturers.id }).from(vehicleManufacturers).where(eq(vehicleManufacturers.id, d.manufacturerId));
-  if (!mf) throw new NotFoundError("Manufacturer not found.");
+  if (!mf) throw new NotFoundError(msg("Manufacturer not found."));
   const [dupe] = await tx
     .select({ id: vehicleModels.id })
     .from(vehicleModels)
     .where(and(eq(vehicleModels.manufacturerId, d.manufacturerId), sql`lower(${vehicleModels.name}) = ${d.name.toLowerCase()}`));
-  if (dupe) throw new ConflictError(`${d.name} already exists for this manufacturer.`);
+  if (dupe) throw new ConflictError(msg("{name} already exists for this manufacturer.")).with({ name: d.name });
   const [m] = await tx.insert(vehicleModels).values({ tenantId: ctx.tenantId, manufacturerId: d.manufacturerId, categoryId: cat.id, name: d.name }).returning();
   // Every model starts with a default generation and variant so fitments can be recorded immediately.
   const [g] = await tx.insert(vehicleGenerations).values({ tenantId: ctx.tenantId, modelId: m.id, name: "All years" }).returning();
@@ -191,7 +192,7 @@ export async function createGeneration(tx: Tx, ctx: ServiceContext, input: unkno
   assertCan(ctx, "catalog.manage");
   const d = parse(generationSchema, input);
   const [m] = await tx.select({ id: vehicleModels.id }).from(vehicleModels).where(eq(vehicleModels.id, d.modelId));
-  if (!m) throw new NotFoundError("Model not found.");
+  if (!m) throw new NotFoundError(msg("Model not found."));
   const [g] = await tx.insert(vehicleGenerations).values({ tenantId: ctx.tenantId, ...d, yearFrom: d.yearFrom ?? null, yearTo: d.yearTo ?? null }).returning();
   await tx.insert(vehicleVariants).values({ tenantId: ctx.tenantId, generationId: g.id, name: "Standard", yearFrom: d.yearFrom ?? null, yearTo: d.yearTo ?? null });
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "catalog.generation_created", entityType: "vehicle_generation", entityId: g.id, summary: d.name });
@@ -202,7 +203,7 @@ export async function createVariant(tx: Tx, ctx: ServiceContext, input: unknown)
   assertCan(ctx, "catalog.manage");
   const d = parse(variantSchema, input);
   const [g] = await tx.select({ id: vehicleGenerations.id }).from(vehicleGenerations).where(eq(vehicleGenerations.id, d.generationId));
-  if (!g) throw new NotFoundError("Generation not found.");
+  if (!g) throw new NotFoundError(msg("Generation not found."));
   const [v] = await tx
     .insert(vehicleVariants)
     .values({ tenantId: ctx.tenantId, ...d, engineCc: d.engineCc ?? null, yearFrom: d.yearFrom ?? null, yearTo: d.yearTo ?? null })
@@ -214,9 +215,9 @@ export async function createVariant(tx: Tx, ctx: ServiceContext, input: unknown)
 export async function addVehicleAlias(tx: Tx, ctx: ServiceContext, modelId: string, alias: string, lang: "en" | "ur" | "roman_ur") {
   assertCan(ctx, "catalog.manage");
   const a = alias.trim();
-  if (a.length < 2 || a.length > 80) throw new ValidationError(undefined, { alias: ["Alias must be 2–80 characters."] });
+  if (a.length < 2 || a.length > 80) throw new ValidationError(undefined, { alias: [msg("Alias must be 2–80 characters.")] });
   const [m] = await tx.select({ id: vehicleModels.id }).from(vehicleModels).where(eq(vehicleModels.id, modelId));
-  if (!m) throw new NotFoundError("Model not found.");
+  if (!m) throw new NotFoundError(msg("Model not found."));
   await tx.insert(vehicleAliases).values({ tenantId: ctx.tenantId, modelId, alias: a, lang });
 }
 
@@ -253,7 +254,7 @@ export async function getModelDetail(tx: Executor, modelId: string) {
     .innerJoin(vehicleManufacturers, eq(vehicleManufacturers.id, vehicleModels.manufacturerId))
     .innerJoin(vehicleCategories, eq(vehicleCategories.id, vehicleModels.categoryId))
     .where(eq(vehicleModels.id, modelId));
-  if (!model) throw new NotFoundError("Model not found.");
+  if (!model) throw new NotFoundError(msg("Model not found."));
   const generations = await listGenerations(tx, modelId);
   const variants = generations.length
     ? await tx.select().from(vehicleVariants).where(inArray(vehicleVariants.generationId, generations.map((g) => g.id))).orderBy(asc(vehicleVariants.name))
@@ -277,7 +278,7 @@ const aliasList = z
   );
 
 export const partSchema = z.object({
-  name: z.string().trim().min(2, "Enter the canonical part name.").max(120),
+  name: z.string().trim().min(2, msg("Enter the canonical part name.")).max(120),
   categoryId: z
     .union([z.literal("").transform(() => null), z.string().uuid()])
     .optional()
@@ -293,10 +294,10 @@ export async function createPart(tx: Tx, ctx: ServiceContext, input: unknown) {
   assertCan(ctx, "catalog.manage");
   const d = parse(partSchema, input);
   const [dupe] = await tx.select({ id: parts.id, tenantId: parts.tenantId }).from(parts).where(and(sql`lower(${parts.name}) = ${d.name.toLowerCase()}`, isNull(parts.mergedIntoId)));
-  if (dupe) throw new ConflictError(`A part named "${d.name}" already exists. Open it instead of creating a duplicate.`);
+  if (dupe) throw new ConflictError(msg("A part named “{name}” already exists. Open it instead of creating a duplicate.")).with({ name: d.name });
   if (d.categoryId) {
     const [c] = await tx.select({ id: partCategories.id }).from(partCategories).where(eq(partCategories.id, d.categoryId));
-    if (!c) throw new ValidationError(undefined, { categoryId: ["Category not found."] });
+    if (!c) throw new ValidationError(undefined, { categoryId: [msg("Category not found.")] });
   }
   const [p] = await tx
     .insert(parts)
@@ -315,16 +316,16 @@ export async function createPart(tx: Tx, ctx: ServiceContext, input: unknown) {
 export async function addPartAlias(tx: Tx, ctx: ServiceContext, partId: string, alias: string, lang: "en" | "ur" | "roman_ur") {
   assertCan(ctx, "catalog.manage");
   const a = alias.trim();
-  if (a.length < 2 || a.length > 80) throw new ValidationError(undefined, { alias: ["Alias must be 2–80 characters."] });
+  if (a.length < 2 || a.length > 80) throw new ValidationError(undefined, { alias: [msg("Alias must be 2–80 characters.")] });
   const [p] = await tx.select({ id: parts.id }).from(parts).where(eq(parts.id, partId));
-  if (!p) throw new NotFoundError("Part not found.");
+  if (!p) throw new NotFoundError(msg("Part not found."));
   await tx.insert(partAliases).values({ tenantId: ctx.tenantId, partId, alias: a, lang });
 }
 
 export const identifierSchema = z.object({
   partId: z.string().uuid(),
   kind: z.enum(["oem", "aftermarket", "supersession"]),
-  number: z.string().trim().min(2, "Enter the part number.").max(64),
+  number: z.string().trim().min(2, msg("Enter the part number.")).max(64),
   brandId: z
     .union([z.literal("").transform(() => null), z.string().uuid()])
     .optional()
@@ -337,7 +338,7 @@ export async function addIdentifier(tx: Tx, ctx: ServiceContext, input: unknown)
   assertCan(ctx, "catalog.manage");
   const d = parse(identifierSchema, input);
   const [p] = await tx.select({ id: parts.id }).from(parts).where(eq(parts.id, d.partId));
-  if (!p) throw new NotFoundError("Part not found.");
+  if (!p) throw new NotFoundError(msg("Part not found."));
   let brandId = d.brandId ?? null;
   if (!brandId && d.brandName) {
     const [b] = await tx.select({ id: partBrands.id }).from(partBrands).where(sql`lower(${partBrands.name}) = ${d.brandName.toLowerCase()}`).limit(1);
@@ -348,7 +349,7 @@ export async function addIdentifier(tx: Tx, ctx: ServiceContext, input: unknown)
     .select({ id: partIdentifiers.id, partId: partIdentifiers.partId })
     .from(partIdentifiers)
     .where(and(eq(partIdentifiers.normalizedNumber, normalized), brandId ? eq(partIdentifiers.brandId, brandId) : isNull(partIdentifiers.brandId)));
-  if (existing) throw new ConflictError(existing.partId === d.partId ? "This number is already recorded for this part." : "This number is already linked to a different part. Review before linking it again.");
+  if (existing) throw new ConflictError(existing.partId === d.partId ? msg("This number is already recorded for this part.") : msg("This number is already linked to a different part. Review before linking it again."));
   const [idf] = await tx
     .insert(partIdentifiers)
     .values({ tenantId: ctx.tenantId, partId: d.partId, brandId, kind: d.kind, number: d.number, normalizedNumber: normalized, notes: d.notes })
@@ -368,10 +369,10 @@ export async function addEquivalence(tx: Tx, ctx: ServiceContext, input: unknown
     }),
     input,
   );
-  if (d.identifierAId === d.identifierBId) throw new ValidationError("Choose two different part numbers.");
+  if (d.identifierAId === d.identifierBId) throw new ValidationError(msg("Choose two different part numbers."));
   const ids = await tx.select({ id: partIdentifiers.id }).from(partIdentifiers).where(inArray(partIdentifiers.id, [d.identifierAId, d.identifierBId]));
-  if (ids.length !== 2) throw new NotFoundError("Part number not found.");
-  if (d.kind === "verified_equivalent" && !d.notes) throw new ValidationError("Describe the evidence for a verified equivalence.", { notes: ["Required for verified equivalences."] });
+  if (ids.length !== 2) throw new NotFoundError(msg("Part number not found."));
+  if (d.kind === "verified_equivalent" && !d.notes) throw new ValidationError(msg("Describe the evidence for a verified equivalence."), { notes: [msg("Required for verified equivalences.")] });
   await tx.insert(partEquivalences).values({ tenantId: ctx.tenantId, ...d, createdBy: ctx.userId });
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "catalog.equivalence_added", entityType: "part_equivalence", summary: d.kind });
 }
@@ -383,12 +384,12 @@ export async function addEquivalence(tx: Tx, ctx: ServiceContext, input: unknown
  */
 export async function mergeParts(tx: Tx, ctx: ServiceContext, sourceId: string, targetId: string) {
   assertCan(ctx, "catalog.manage");
-  if (sourceId === targetId) throw new ValidationError("Choose a different part to merge into.");
+  if (sourceId === targetId) throw new ValidationError(msg("Choose a different part to merge into."));
   const [source] = await tx.select().from(parts).where(eq(parts.id, sourceId));
   const [target] = await tx.select().from(parts).where(eq(parts.id, targetId));
-  if (!source || !target) throw new NotFoundError("Part not found.");
-  if (source.tenantId !== ctx.tenantId) throw new ConflictError("Only your business's own catalog parts can be merged. Report duplicates in the shared catalog instead.");
-  if (target.mergedIntoId) throw new ConflictError("The target part was itself merged; choose the surviving part.");
+  if (!source || !target) throw new NotFoundError(msg("Part not found."));
+  if (source.tenantId !== ctx.tenantId) throw new ConflictError(msg("Only your business's own catalog parts can be merged. Report duplicates in the shared catalog instead."));
+  if (target.mergedIntoId) throw new ConflictError(msg("The target part was itself merged; choose the surviving part."));
   await tx.update(products).set({ partId: targetId }).where(and(eq(products.tenantId, ctx.tenantId), eq(products.partId, sourceId)));
   await tx.update(partFitments).set({ partId: targetId }).where(and(eq(partFitments.tenantId, ctx.tenantId), eq(partFitments.partId, sourceId)));
   await tx.update(partAliases).set({ partId: targetId }).where(and(eq(partAliases.tenantId, ctx.tenantId), eq(partAliases.partId, sourceId)));
@@ -427,7 +428,7 @@ export async function getPartDetail(tx: Executor, ctx: ServiceContext, partId: s
     .from(parts)
     .leftJoin(partCategories, eq(partCategories.id, parts.categoryId))
     .where(eq(parts.id, partId));
-  if (!part) throw new NotFoundError("Part not found.");
+  if (!part) throw new NotFoundError(msg("Part not found."));
   const aliases = await tx.select({ id: partAliases.id, alias: partAliases.alias, lang: partAliases.lang }).from(partAliases).where(eq(partAliases.partId, partId)).orderBy(asc(partAliases.alias));
   const identifiers = await tx
     .select({ id: partIdentifiers.id, kind: partIdentifiers.kind, number: partIdentifiers.number, brandName: partBrands.name, notes: partIdentifiers.notes, tenantId: partIdentifiers.tenantId })

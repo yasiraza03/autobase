@@ -1,6 +1,8 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { AppError, isAppError } from "@/lib/errors";
+import { getT } from "@/i18n/server";
+import { msg } from "@/i18n/msg";
 import { log } from "./log";
 
 /**
@@ -12,13 +14,18 @@ export function ok<T>(data: T, init?: ResponseInit & { meta?: Record<string, unk
   return NextResponse.json({ data, ...(init?.meta ? { meta: init.meta } : {}) }, init);
 }
 
-export function errorResponse(err: unknown) {
+/** Error body in the requester's language (codes stay English for programs). */
+export async function errorResponse(err: unknown) {
+  const t = await getT().catch(() => (s: string) => s);
   if (isAppError(err)) {
-    return NextResponse.json({ error: { code: err.code, message: err.message, fieldErrors: err.fieldErrors } }, { status: err.status });
+    const fieldErrors = err.fieldErrors
+      ? Object.fromEntries(Object.entries(err.fieldErrors).map(([k, v]) => [k, v.map((m) => t(m, err.params))]))
+      : undefined;
+    return NextResponse.json({ error: { code: err.code, message: t(err.template, err.params), fieldErrors } }, { status: err.status });
   }
   const ref = crypto.randomUUID().slice(0, 8);
   log("error", "api_failed", { ref, error: err });
-  return NextResponse.json({ error: { code: "INTERNAL", message: `Unexpected server error (ref ${ref}).` } }, { status: 500 });
+  return NextResponse.json({ error: { code: "INTERNAL", message: t("Unexpected server error (ref {ref}).", { ref }) } }, { status: 500 });
 }
 
 /**
@@ -39,7 +46,7 @@ export function assertSameOrigin(req: NextRequest) {
 
 class CsrfError extends AppError {
   constructor() {
-    super("FORBIDDEN", "Cross-site request rejected.", 403);
+    super("FORBIDDEN", msg("Cross-site request rejected."), 403);
   }
 }
 

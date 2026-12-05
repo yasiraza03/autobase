@@ -6,6 +6,8 @@ import { parseCsvRecords } from "@/lib/csv";
 import { ConflictError, isAppError, NotFoundError, ValidationError } from "@/lib/errors";
 import { audit } from "@/server/audit";
 import { assertCan, type ServiceContext } from "@/server/authz";
+import { msg } from "@/i18n/msg";
+import { interpolate } from "@/i18n/translate-core";
 import type { Permission } from "@/server/permissions";
 import { applyMovement } from "../inventory/service";
 import { createCustomer, createSupplier, customerSchema, supplierSchema } from "../parties/service";
@@ -77,15 +79,33 @@ const PERMISSION: Record<ImportEntity, Permission> = {
   opening_stock: "inventory.adjust",
 };
 
+/**
+ * A row problem kept as an English template plus values, so it can be shown in
+ * the reader's language. `field` is the column key and is shown as-is.
+ */
+export type RowIssue = { field?: string; m: string; p?: Record<string, string | number> };
+
 export type ImportRow = {
   row: number;
   data: Record<string, unknown>;
   status: "valid" | "error" | "duplicate";
+  /** English text of each problem (kept for older jobs and plain-text use). */
   errors: string[];
+  /** The same problems as translatable templates. Absent on jobs created before translation. */
+  issues?: RowIssue[];
   duplicateOf?: { id: string; label: string };
   result?: "created" | "updated" | "skipped" | "failed";
   resultMessage?: string;
+  /** `resultMessage` as translatable templates. */
+  resultIssues?: RowIssue[];
 };
+
+const issueText = (i: RowIssue) => (i.field ? `${i.field}: ` : "") + interpolate(i.m, i.p);
+
+function addIssue(row: ImportRow, issue: RowIssue) {
+  (row.issues ??= []).push(issue);
+  row.errors.push(issueText(issue));
+}
 
 function mapRecord(entity: ImportEntity, rec: Record<string, string>) {
   const out: Record<string, unknown> = {};
@@ -108,21 +128,21 @@ export function detectColumns(entity: ImportEntity, headers: string[]) {
 
 export async function previewImport(tx: Tx, ctx: ServiceContext, entity: ImportEntity, csvText: string, filename: string, duplicatePolicy: "skip" | "update") {
   assertCan(ctx, PERMISSION[entity]);
-  if (!IMPORT_ENTITIES.includes(entity)) throw new ValidationError("Unknown import type.");
-  if (csvText.length > MAX_BYTES) throw new ValidationError("File is larger than 2 MB. Split it into smaller files.");
-  if (duplicatePolicy === "update" && entity !== "products") throw new ValidationError("Updating existing records is only supported for products.");
+  if (!IMPORT_ENTITIES.includes(entity)) throw new ValidationError(msg("Unknown import type."));
+  if (csvText.length > MAX_BYTES) throw new ValidationError(msg("File is larger than 2 MB. Split it into smaller files."));
+  if (duplicatePolicy === "update" && entity !== "products") throw new ValidationError(msg("Updating existing records is only supported for products."));
   let parsed: ReturnType<typeof parseCsvRecords>;
   try {
     parsed = parseCsvRecords(csvText);
   } catch (e) {
-    throw new ValidationError(e instanceof Error ? e.message : "Could not read the CSV file.");
+    throw new ValidationError(e instanceof Error ? e.message : msg("Could not read the CSV file."));
   }
-  if (parsed.records.length === 0) throw new ValidationError("The file has no data rows.");
-  if (parsed.records.length > MAX_ROWS) throw new ValidationError(`The file has ${parsed.records.length} rows; the limit is ${MAX_ROWS}.`);
+  if (parsed.records.length === 0) throw new ValidationError(msg("The file has no data rows."));
+  if (parsed.records.length > MAX_ROWS) throw new ValidationError(msg("The file has {n} rows; the limit is {max}.")).with({ n: parsed.records.length, max: MAX_ROWS });
   const { mapped, unmapped } = detectColumns(entity, parsed.headers);
   const required = entity === "products" ? ["sku", "name", "retailPrice"] : entity === "opening_stock" ? ["sku", "qty", "unitCost"] : ["name"];
   const missing = required.filter((f) => !mapped[f]);
-  if (missing.length) throw new ValidationError(`Missing required column(s): ${missing.join(", ")}. Detected columns: ${parsed.headers.join(", ")}`);
+  if (missing.length) throw new ValidationError(msg("Missing required column(s): {missing}. Detected columns: {detected}")).with({ missing: missing.join(", "), detected: parsed.headers.join(", ") });
 
   const rows: ImportRow[] = [];
   const seen = new Map<string, number>();
@@ -133,10 +153,10 @@ export async function previewImport(tx: Tx, ctx: ServiceContext, entity: ImportE
     const row: ImportRow = { row: i + 2, data, status: "valid", errors: [] };
     if (entity === "products") {
       const r = productSchema.safeParse({ costPrice: "0", ...data });
-      if (!r.success) row.errors = r.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`);
+      if (!r.success) for (const x of r.error.issues) addIssue(row, { field: x.path.join("."), m: x.message });
       else {
         const key = r.data.sku.toLowerCase();
-        if (seen.has(key)) row.errors.push(`Duplicate SKU in file (also on row ${seen.get(key)}).`);
+        if (seen.has(key)) addIssue(row, { m: msg("Duplicate SKU in file (also on row {row})."), p: { row: seen.get(key)! } });
         seen.set(key, row.row);
         const dups = await findDuplicates(tx, ctx, { sku: r.data.sku, barcode: r.data.barcode });
         if (dups.length) {
@@ -147,10 +167,10 @@ export async function previewImport(tx: Tx, ctx: ServiceContext, entity: ImportE
     } else if (entity === "customers" || entity === "suppliers") {
       const schema = entity === "customers" ? customerSchema : supplierSchema;
       const r = schema.safeParse(data);
-      if (!r.success) row.errors = r.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`);
+      if (!r.success) for (const x of r.error.issues) addIssue(row, { field: x.path.join("."), m: x.message });
       else {
         const key = `${r.data.name.toLowerCase()}|${r.data.phone ?? ""}`;
-        if (seen.has(key)) row.errors.push(`Duplicate of row ${seen.get(key)} in this file.`);
+        if (seen.has(key)) addIssue(row, { m: msg("Duplicate of row {row} in this file."), p: { row: seen.get(key)! } });
         seen.set(key, row.row);
         const table = entity === "customers" ? "customers" : "suppliers";
         const existing = await tx.execute(
@@ -166,17 +186,17 @@ export async function previewImport(tx: Tx, ctx: ServiceContext, entity: ImportE
       const sku = String(data.sku ?? "").trim();
       const qty = Number(data.qty);
       const cost = String(data.unitCost ?? "").replace(/,/g, "");
-      if (!sku) row.errors.push("sku: required");
-      if (!Number.isInteger(qty) || qty <= 0) row.errors.push("qty: must be a whole number greater than 0");
-      if (!/^\d{1,12}(\.\d{1,4})?$/.test(cost)) row.errors.push("unitCost: enter a valid cost");
+      if (!sku) addIssue(row, { field: "sku", m: msg("required") });
+      if (!Number.isInteger(qty) || qty <= 0) addIssue(row, { field: "qty", m: msg("must be a whole number greater than 0") });
+      if (!/^\d{1,12}(\.\d{1,4})?$/.test(cost)) addIssue(row, { field: "unitCost", m: msg("enter a valid cost") });
       if (sku) {
         const [p] = await tx.select({ id: products.id }).from(products).where(and(eq(products.tenantId, ctx.tenantId), sql`lower(${products.sku}) = ${sku.toLowerCase()}`));
-        if (!p) row.errors.push(`sku: no product with SKU ${sku}`);
+        if (!p) addIssue(row, { field: "sku", m: msg("no product with SKU {sku}"), p: { sku } });
         else data.productId = p.id;
       }
       const whName = String(data.warehouse ?? "").trim().toLowerCase();
       const wh = whName ? whs.find((w) => w.name.toLowerCase() === whName || (w.code ?? "").toLowerCase() === whName) : whs.find((w) => w.isDefault);
-      if (!wh) row.errors.push(`warehouse: ${whName ? `"${data.warehouse}" not found` : "no default warehouse"}`);
+      if (!wh) addIssue(row, whName ? { field: "warehouse", m: msg("\"{name}\" not found"), p: { name: String(data.warehouse) } } : { field: "warehouse", m: msg("no default warehouse") });
       else data.warehouseId = wh.id;
       data.unitCost = cost;
     }
@@ -205,7 +225,7 @@ export async function previewImport(tx: Tx, ctx: ServiceContext, entity: ImportE
 
 export async function getImportJob(tx: Executor, ctx: ServiceContext, id: string) {
   const [job] = await tx.select().from(importJobs).where(and(eq(importJobs.tenantId, ctx.tenantId), eq(importJobs.id, id)));
-  if (!job) throw new NotFoundError("Import not found.");
+  if (!job) throw new NotFoundError(msg("Import not found."));
   return job;
 }
 
@@ -218,7 +238,7 @@ export async function commitImport(tx: Tx, ctx: ServiceContext, jobId: string) {
   const job = await getImportJob(tx, ctx, jobId);
   const entity = job.entity as ImportEntity;
   assertCan(ctx, PERMISSION[entity]);
-  if (job.status !== "previewed") throw new ConflictError("This import was already processed.");
+  if (job.status !== "previewed") throw new ConflictError(msg("This import was already processed."));
   await tx.update(importJobs).set({ status: "processing" }).where(eq(importJobs.id, job.id));
   const rows = job.rows as ImportRow[];
   let created = 0,
@@ -229,12 +249,15 @@ export async function commitImport(tx: Tx, ctx: ServiceContext, jobId: string) {
     if (row.status === "error") {
       row.result = "failed";
       row.resultMessage = row.errors.join("; ");
+      row.resultIssues = row.issues;
       failed++;
       continue;
     }
     if (row.status === "duplicate" && job.duplicatePolicy === "skip") {
       row.result = "skipped";
-      row.resultMessage = `Already exists: ${row.duplicateOf?.label}`;
+      const issue: RowIssue = { m: msg("Already exists: {label}"), p: { label: row.duplicateOf?.label ?? "" } };
+      row.resultIssues = [issue];
+      row.resultMessage = issueText(issue);
       skipped++;
       continue;
     }
@@ -244,7 +267,7 @@ export async function commitImport(tx: Tx, ctx: ServiceContext, jobId: string) {
           if (row.status === "duplicate" && row.duplicateOf) {
             // Start from the stored product so columns missing from the file keep their values.
             const [cur] = await sp.select().from(products).where(and(eq(products.tenantId, ctx.tenantId), eq(products.id, row.duplicateOf.id)));
-            if (!cur) throw new NotFoundError("Product to update no longer exists.");
+            if (!cur) throw new NotFoundError(msg("Product to update no longer exists."));
             const base = {
               sku: cur.sku, name: cur.name, partId: cur.partId ?? undefined, categoryId: cur.categoryId ?? undefined, brandId: cur.brandId ?? undefined,
               manufacturer: cur.manufacturer ?? undefined, oemNumber: cur.oemNumber ?? undefined, aftermarketNumber: cur.aftermarketNumber ?? undefined,
@@ -282,7 +305,11 @@ export async function commitImport(tx: Tx, ctx: ServiceContext, jobId: string) {
       else created++;
     } catch (err) {
       row.result = "failed";
-      row.resultMessage = isAppError(err) ? `${err.message}${err.fieldErrors ? " " + Object.values(err.fieldErrors).flat().join("; ") : ""}` : "Unexpected error";
+      const issues: RowIssue[] = isAppError(err)
+        ? [{ m: err.message, p: err.params }, ...Object.values(err.fieldErrors ?? {}).flat().map((m) => ({ m, p: err.params }))]
+        : [{ m: msg("Unexpected error") }];
+      row.resultIssues = issues;
+      row.resultMessage = isAppError(err) ? `${issueText(issues[0])}${err.fieldErrors ? " " + issues.slice(1).map(issueText).join("; ") : ""}` : issueText(issues[0]);
       failed++;
     }
   }

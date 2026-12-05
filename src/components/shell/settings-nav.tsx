@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/text";
+import { useT } from "@/i18n/client";
 
 export function SettingsNav({ items }: { items: { href: string; label: string; group: string }[] }) {
   const pathname = usePathname();
+  const t = useT();
   const groups = [...new Set(items.map((i) => i.group))];
   return (
-    <nav aria-label="Settings" className="space-y-4">
+    <nav aria-label={t("Settings")} className="space-y-4">
       {groups.map((g) => (
         <div key={g}>
           <div className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-subtle">{g}</div>

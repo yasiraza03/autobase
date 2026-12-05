@@ -14,8 +14,12 @@ import { getTransferDetail } from "@/server/modules/inventory/service";
 import { listAllWarehouses } from "@/server/modules/tenants/service";
 import { cancelTransferAction, receiveTransferAction } from "../../actions";
 import { TRANSFER_TONE } from "@/components/domain/labels";
+import { TRANSFER_STATUS } from "@/components/domain/inventory-tabs";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Transfer" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Transfer") };
+}
 
 export default async function TransferPage({ params }: PageProps<"/inventory/transfers/[id]">) {
   const ctx = await requireTenant("inventory.view");
@@ -24,34 +28,35 @@ export default async function TransferPage({ params }: PageProps<"/inventory/tra
     if (isAppError(e) && e.status === 404) notFound();
     throw e;
   });
-  const { t } = data;
+  const tr = data.t;
+  const t = await getT();
   const name = new Map(data.whs.map((w) => [w.id, w.name]));
-  const open = t.status === "in_transit" && can(ctx, "inventory.transfer");
+  const open = tr.status === "in_transit" && can(ctx, "inventory.transfer");
   return (
     <div className="max-w-4xl">
-      <PageHeader title={`Transfer ${t.number}`} crumbs={[{ href: "/inventory/transfers", label: "Transfers" }, { label: t.number }]}
+      <PageHeader title={t("Transfer {number}", { number: tr.number })} crumbs={[{ href: "/inventory/transfers", label: t("Transfers") }, { label: tr.number }]}
         actions={open ? (
           <>
-            <form action={cancelTransferAction}><input type="hidden" name="id" value={t.id} /><button className={buttonClass("ghost")} type="submit">Cancel and return stock</button></form>
-            <form action={receiveTransferAction}><input type="hidden" name="id" value={t.id} /><button className={buttonClass("primary")} type="submit">Mark as received</button></form>
+            <form action={cancelTransferAction}><input type="hidden" name="id" value={tr.id} /><button className={buttonClass("ghost")} type="submit">{t("Cancel and return stock")}</button></form>
+            <form action={receiveTransferAction}><input type="hidden" name="id" value={tr.id} /><button className={buttonClass("primary")} type="submit">{t("Mark as received")}</button></form>
           </>
         ) : null} />
       <Card className="mb-6">
         <CardBody>
           <DescList items={[
-            { label: "Status", value: <Badge tone={TRANSFER_TONE[t.status as keyof typeof TRANSFER_TONE] ?? "neutral"}>{t.status.replace("_", " ")}</Badge> },
-            { label: "Route", value: `${name.get(t.fromWarehouseId)} → ${name.get(t.toWarehouseId)}` },
-            { label: "Sent", value: formatDateTime(t.createdAt, ctx.settings.timezone) },
-            { label: "Received", value: t.receivedAt ? formatDateTime(t.receivedAt, ctx.settings.timezone) : null },
-            { label: "Notes", value: t.notes },
+            { label: t("Status"), value: <Badge tone={TRANSFER_TONE[tr.status as keyof typeof TRANSFER_TONE] ?? "neutral"}>{TRANSFER_STATUS[tr.status] ? t(TRANSFER_STATUS[tr.status]) : tr.status.replace("_", " ")}</Badge> },
+            { label: t("Route"), value: t("{from} → {to}", { from: name.get(tr.fromWarehouseId), to: name.get(tr.toWarehouseId) }) },
+            { label: t("Sent"), value: formatDateTime(tr.createdAt, ctx.settings.timezone) },
+            { label: t("Received"), value: tr.receivedAt ? formatDateTime(tr.receivedAt, ctx.settings.timezone) : null },
+            { label: t("Notes"), value: tr.notes },
           ]} />
         </CardBody>
       </Card>
       <Card>
-        <CardHeader title="Items" />
+        <CardHeader title={t("Items")} />
         <Table>
-          <THead><tr><Th>Product</Th><Th className="text-right">Qty</Th></tr></THead>
-          <TBody>{t.items.map((i) => <Tr key={i.id}><Td><Link href={`/products/${i.productId}`} className="hover:text-accent">{i.product.name}</Link><div className="font-mono text-xs text-subtle">{i.product.sku}</div></Td><Td className="tabular text-right">{i.qty}</Td></Tr>)}</TBody>
+          <THead><tr><Th>{t("Product")}</Th><Th className="text-end">{t("Qty")}</Th></tr></THead>
+          <TBody>{tr.items.map((i) => <Tr key={i.id}><Td><Link href={`/products/${i.productId}`} className="hover:text-accent">{i.product.name}</Link><div className="font-mono text-xs text-subtle">{i.product.sku}</div></Td><Td className="tabular text-end">{i.qty}</Td></Tr>)}</TBody>
         </Table>
       </Card>
     </div>

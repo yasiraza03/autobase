@@ -11,11 +11,15 @@ import { PartsTabs } from "@/components/domain/parts-tabs";
 import { can, requireTenant } from "@/server/context";
 import { listManufacturers, listVehicleCategories, vehicleTree } from "@/server/modules/catalog/service";
 import { createManufacturerAction, createModelAction } from "../actions";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Vehicles" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Vehicles") };
+}
 
 export default async function VehiclesPage({ searchParams }: PageProps<"/parts/vehicles">) {
   const ctx = await requireTenant("catalog.view");
+  const t = await getT();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const cat = typeof sp.category === "string" ? sp.category : "";
@@ -29,17 +33,17 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/parts/v
   }
   return (
     <div>
-      <PageHeader title="Parts intelligence" description="Makes, models, generations and variants — the vehicles fitments are recorded against." />
+      <PageHeader title={t("Parts intelligence")} description={t("Makes, models, generations and variants — the vehicles fitments are recorded against.")} />
       <PartsTabs active="vehicles" />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <Card>
             <form className="flex flex-wrap gap-2 border-b border-border p-3">
-              <Input name="q" defaultValue={q} placeholder="Make, model or local name" className="max-w-xs" />
-              <Select name="category" defaultValue={cat} className="w-auto"><option value="">All types</option>{data.categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}</Select>
-              <button className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2">Filter</button>
+              <Input name="q" defaultValue={q} placeholder={t("Make, model or local name")} className="max-w-xs" />
+              <Select name="category" defaultValue={cat} className="w-auto"><option value="">{t("All types")}</option>{data.categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}</Select>
+              <button className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2">{t("Filter")}</button>
             </form>
-            {rows.length === 0 ? <EmptyState icon={Car} title="No vehicles found" description="The shared catalog covers common Pakistani cars and motorcycles. Add missing models to your own catalog." /> : (
+            {rows.length === 0 ? <EmptyState icon={Car} title={t("No vehicles found")} description={t("The shared catalog covers common Pakistani cars and motorcycles. Add missing models to your own catalog.")} /> : (
               <div className="divide-y divide-border">
                 {[...grouped.entries()].map(([category, mfs]) => (
                   <section key={category} className="px-5 py-4">
@@ -51,8 +55,8 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/parts/v
                           <ul className="space-y-0.5 text-sm">
                             {models.map((m) => (
                               <li key={m.model_id} className="flex items-center justify-between gap-2">
-                                <Link href={`/parts/vehicles/${m.model_id}`} className="truncate hover:text-accent" title={m.aliases ?? undefined}>{m.model}{m.model_tenant ? <Badge className="ml-1.5">Yours</Badge> : null}</Link>
-                                <span className="shrink-0 text-xs text-subtle tabular">{m.fitments} fitment{m.fitments === 1 ? "" : "s"}</span>
+                                <Link href={`/parts/vehicles/${m.model_id}`} className="truncate hover:text-accent" title={m.aliases ?? undefined}>{m.model}{m.model_tenant ? <Badge className="ms-1.5">{t("Yours")}</Badge> : null}</Link>
+                                <span className="shrink-0 text-xs text-subtle tabular">{m.fitments === 1 ? t("1 fitment") : t("{n} fitments", { n: m.fitments })}</span>
                               </li>
                             ))}
                           </ul>
@@ -68,23 +72,23 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/parts/v
         {can(ctx, "catalog.manage") ? (
           <div className="space-y-6">
             <Card>
-              <CardHeader title="Add a model" description="Missing from the catalog? Add it to your business's catalog. It starts with one “All years” generation." />
+              <CardHeader title={t("Add a model")} description={t("Missing from the catalog? Add it to your business's catalog. It starts with one “All years” generation.")} />
               <CardBody>
                 <ActionForm action={createModelAction} className="grid gap-3">
-                  <Field label="Manufacturer" name="manufacturerId"><Select id="manufacturerId" name="manufacturerId" required>{data.manufacturers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
-                  <Field label="Type" name="categoryCode"><Select id="categoryCode" name="categoryCode">{data.categories.map((c) => <option key={c.id} value={c.code}>{c.name}</option>)}</Select></Field>
-                  <Field label="Model name" name="name"><Input id="name" name="name" required placeholder="e.g. CG 125 Self Start" /></Field>
-                  <SubmitButton size="sm">Add model</SubmitButton>
+                  <Field label={t("Manufacturer")} name="manufacturerId"><Select id="manufacturerId" name="manufacturerId" required>{data.manufacturers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
+                  <Field label={t("Type")} name="categoryCode"><Select id="categoryCode" name="categoryCode">{data.categories.map((c) => <option key={c.id} value={c.code}>{c.name}</option>)}</Select></Field>
+                  <Field label={t("Model name")} name="name"><Input id="name" name="name" required placeholder={t("e.g. {example}", { example: "CG 125 Self Start" })} /></Field>
+                  <SubmitButton size="sm">{t("Add model")}</SubmitButton>
                 </ActionForm>
               </CardBody>
             </Card>
             <Card>
-              <CardHeader title="Add a manufacturer" />
+              <CardHeader title={t("Add a manufacturer")} />
               <CardBody>
                 <ActionForm action={createManufacturerAction} resetOnSuccess className="grid gap-3">
-                  <Field label="Name" name="name"><Input id="name" name="name" required placeholder="e.g. Road Prince" /></Field>
-                  <Field label="Country" name="country"><Input id="country" name="country" placeholder="Pakistan" /></Field>
-                  <SubmitButton size="sm" variant="secondary">Add manufacturer</SubmitButton>
+                  <Field label={t("Name")} name="name"><Input id="name" name="name" required placeholder={t("e.g. {example}", { example: "Road Prince" })} /></Field>
+                  <Field label={t("Country")} name="country"><Input id="country" name="country" placeholder={t("Pakistan")} /></Field>
+                  <SubmitButton size="sm" variant="secondary">{t("Add manufacturer")}</SubmitButton>
                 </ActionForm>
               </CardBody>
             </Card>

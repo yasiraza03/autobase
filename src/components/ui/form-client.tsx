@@ -1,20 +1,24 @@
 "use client";
 
-import { createContext, useActionState, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, startTransition, useActionState, useContext, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import type { ActionState } from "@/server/action";
 import { cn } from "@/lib/text";
 import { buttonClass, type ButtonSize, type ButtonVariant } from "./button";
 
-type Ctx = { state: ActionState };
-const FormCtx = createContext<Ctx>({ state: { ok: false } });
+type Ctx = { state: ActionState; pending: boolean };
+const FormCtx = createContext<Ctx>({ state: { ok: false }, pending: false });
 
 type ServerAction = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
 /**
  * Progressive-enhancement form bound to a server action. Shows the action's
  * message and exposes field errors to <FieldError>. Works without JS.
+ *
+ * With JS it submits through a transition instead of the form's `action`, so a
+ * failed save keeps everything the person typed (React resets forms after an
+ * `action` submission). Only `resetOnSuccess` clears the form.
  */
 export function ActionForm({
   action,
@@ -33,7 +37,7 @@ export function ActionForm({
   onSuccess?: (state: ActionState) => void;
   id?: string;
 }) {
-  const [state, formAction] = useActionState(action, { ok: false });
+  const [state, formAction, pending] = useActionState(action, { ok: false });
   const ref = useRef<HTMLFormElement>(null);
   const handled = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -44,8 +48,20 @@ export function ActionForm({
     }
   }, [state, resetOnSuccess, onSuccess]);
   return (
-    <FormCtx.Provider value={{ state }}>
-      <form ref={ref} action={formAction} className={className} id={id} noValidate>
+    <FormCtx.Provider value={{ state, pending }}>
+      <form
+        ref={ref}
+        action={formAction}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const submitter = (e.nativeEvent as SubmitEvent).submitter;
+          const data = new FormData(e.currentTarget, submitter instanceof HTMLElement ? submitter : null);
+          startTransition(() => formAction(data));
+        }}
+        className={className}
+        id={id}
+        noValidate
+      >
         <FormMessage showSuccess={showSuccess} />
         {children}
       </form>
@@ -82,7 +98,9 @@ export function useFormState() {
 }
 
 export function SubmitButton({ children, variant = "primary", size = "md", className, pendingLabel, name, value }: { children: ReactNode; variant?: ButtonVariant; size?: ButtonSize; className?: string; pendingLabel?: string; name?: string; value?: string }) {
-  const { pending } = useFormStatus();
+  const { pending: submitting } = useFormStatus();
+  const { pending: dispatching } = useContext(FormCtx);
+  const pending = submitting || dispatching;
   return (
     <button type="submit" name={name} value={value} disabled={pending} aria-busy={pending} className={buttonClass(variant, size, className)}>
       {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

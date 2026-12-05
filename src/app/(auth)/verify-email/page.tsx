@@ -1,71 +1,53 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MailCheck, MailX, Mail } from "lucide-react";
+import { redirect } from "next/navigation";
+import { Mail } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
-import { Field, Input } from "@/components/ui/field";
-import { ButtonLink } from "@/components/ui/button";
+import { Notice } from "@/components/ui/misc";
 import { AuthHeading } from "@/components/auth/auth-heading";
-import { getRequestMeta } from "@/server/context";
-import { verifyEmail } from "@/server/auth/service";
+import { CodeInput } from "@/components/auth/code-input";
+import { ResendCode } from "@/components/auth/resend-code";
 import { devMailboxEnabled } from "@/server/mail";
-import { resendVerificationAction } from "../actions";
+import { getSession } from "@/server/context";
+import { getT } from "@/i18n/server";
+import { resendVerificationAction, verifyCodeAction } from "../actions";
 
-export const metadata: Metadata = { title: "Confirm your email" };
-
-function Glyph({ icon: Icon, tone }: { icon: typeof Mail; tone: "accent" | "success" | "danger" }) {
-  const cls = tone === "success" ? "bg-success-soft text-success" : tone === "danger" ? "bg-danger-soft text-danger" : "bg-accent-soft text-accent";
-  return <span className={`mb-6 flex h-14 w-14 items-center justify-center rounded-full ${cls}`}><Icon className="h-6 w-6" aria-hidden /></span>;
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Confirm your email") };
 }
 
 export default async function VerifyEmailPage({ searchParams }: PageProps<"/verify-email">) {
   const sp = await searchParams;
-  const token = typeof sp.token === "string" ? sp.token : null;
-  const email = typeof sp.email === "string" ? sp.email : "";
-
-  if (token) {
-    const ok = await verifyEmail(token, await getRequestMeta());
-    return ok ? (
-      <div>
-        <Glyph icon={MailCheck} tone="success" />
-        <AuthHeading kicker="Email confirmed" title="You're in.">
-          Your login is ready. Sign in and we&apos;ll set up your shop together. It takes about five minutes.
-        </AuthHeading>
-        <ButtonLink href="/login?verified=1" variant="primary" size="lg" className="mt-8 w-full">Continue to sign in</ButtonLink>
-      </div>
-    ) : (
-      <div>
-        <Glyph icon={MailX} tone="danger" />
-        <AuthHeading kicker="Link not working" title="That link has expired">
-          It may be old, already used, or copied incompletely. Ask for a fresh one below.
-        </AuthHeading>
-        <ResendForm email={email} />
-      </div>
-    );
-  }
+  const t = await getT();
+  const email = typeof sp.email === "string" ? sp.email.trim().toLowerCase() : "";
+  const session = await getSession();
+  if (session?.user.emailVerifiedAt) redirect("/dashboard");
+  if (!email) redirect("/register");
 
   return (
     <div>
-      <Glyph icon={Mail} tone="accent" />
-      <AuthHeading kicker="One more step" title="Check your inbox">
-        {email ? <>We sent a link to <b className="text-fg">{email}</b>.</> : "We sent you a link."} Open it to confirm your email. It works for 48 hours. Can&apos;t see it? Check spam.
+      <span className="mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent"><Mail className="h-6 w-6" aria-hidden /></span>
+      <AuthHeading kicker={t("One more step")} title={t("Enter the code we emailed you")}>
+        {t("We sent a 6-digit code to")} <b className="text-fg" dir="ltr">{email}</b>. {t("It works for 10 minutes. Can't see it? Check spam or promotions.")}
       </AuthHeading>
+      {sp.from === "login" ? <div className="mt-6"><Notice tone="warning">{t("Your email isn't confirmed yet, so we sent you a new code.")}</Notice></div> : null}
       {devMailboxEnabled() ? (
-        <p className="mt-4 rounded-md border border-dashed border-border-strong px-3 py-2 text-[13.5px] text-muted">
-          Running locally: emails aren&apos;t sent. Open the <Link href="/dev/mailbox" className="font-medium text-accent hover:underline">dev mailbox</Link>.
+        <p className="mt-6 rounded-md border border-dashed border-border-strong px-3 py-2 text-[13.5px] text-muted">
+          {t("Running locally without an email service: codes appear in the")} <Link href="/dev/mailbox" target="_blank" className="font-medium text-accent hover:underline">{t("dev mailbox")}</Link>.
         </p>
       ) : null}
-      <ResendForm email={email} />
+      <ActionForm action={verifyCodeAction} className="mt-8 space-y-5">
+        <input type="hidden" name="email" value={email} />
+        <CodeInput autoFocus />
+        <SubmitButton size="lg" className="w-full" pendingLabel={t("Checking…")}>{t("Confirm and continue")}</SubmitButton>
+      </ActionForm>
+      <div className="mt-10 border-t border-border pt-6">
+        <p className="mb-3 text-[14px] text-muted">{t("Didn't get it?")}</p>
+        <ResendCode action={resendVerificationAction} email={email} label={t("Send a new code")} />
+        <p className="mt-5 text-[13.5px] text-subtle">
+          {t("Wrong email?")} <Link href="/register" className="font-medium text-accent hover:underline">{t("Start again")}</Link>
+        </p>
+      </div>
     </div>
-  );
-}
-
-function ResendForm({ email }: { email: string }) {
-  return (
-    <ActionForm action={resendVerificationAction} className="mt-10 space-y-4 border-t border-border pt-6">
-      <Field label="Didn't get it? Send it again to" name="email">
-        <Input id="email" name="email" type="email" defaultValue={email} required />
-      </Field>
-      <SubmitButton variant="secondary" size="lg" className="w-full" pendingLabel="Sending…">Send the link again</SubmitButton>
-    </ActionForm>
   );
 }

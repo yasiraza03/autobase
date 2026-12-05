@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useT } from "@/i18n/client";
 import { AssemblyDrawing } from "./assembly-drawing";
 
 // The 3D scene (and three.js) loads only on the client, after the headline has painted.
@@ -33,6 +34,7 @@ const noSubscribe = () => () => {};
  * through it drives the explode progress. Scrolling stays native: no hijacking.
  */
 export function HeroStage({ children, footer }: { children: ReactNode; footer: ReactNode }) {
+  const t = useT();
   const section = useRef<HTMLElement>(null);
   const progress = useRef(0);
   const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(RM).matches, () => false);
@@ -65,28 +67,28 @@ export function HeroStage({ children, footer }: { children: ReactNode; footer: R
   const onFail = useCallback(() => setFailed(true), []);
 
   return (
-    <section ref={section} className="relative h-[230vh] md:h-[260vh]" aria-label="Introduction">
+    <section ref={section} className="relative h-[230vh] md:h-[260vh]" aria-label={t("Introduction")}>
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <div className="bg-drawing-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_65%_50%,black_20%,transparent_75%)]" aria-hidden />
-        <div className="absolute inset-x-0 bottom-0 top-[60%] md:inset-0 md:left-[38%]" aria-hidden={mode !== "static"}>
+        <div className="absolute inset-x-0 bottom-0 top-[60%] md:inset-0 md:start-[38%]" aria-hidden={mode !== "static"}>
           {mode === "3d" ? (
-            <div className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}>
+            <div dir="ltr" className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}>
               <BrakeScene progress={progress} reducedMotion={reduced} onReady={onReady} onFail={onFail} />
             </div>
           ) : null}
           {mode === "static" ? <AssemblyDrawing className="absolute inset-0 m-auto h-full max-h-[70vh] w-full max-w-[900px] p-6 text-fg/80" /> : null}
-          {mode === "3d" && !ready ? <div className="absolute inset-0 flex items-center justify-center"><span className="label-tech animate-pulse">Loading…</span></div> : null}
+          {mode === "3d" && !ready ? <div className="absolute inset-0 flex items-center justify-center"><span className="label-tech animate-pulse">{t("Loading…")}</span></div> : null}
         </div>
         <div className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col px-5 pb-6 pt-24 md:px-10">
           <div className="flex-1">{children}</div>
           <div className="flex items-end justify-between gap-6">
             {footer}
-            <div className="hidden min-w-[220px] text-right md:block">
-              <div className="label-tech">Civic 2001 · front brake · {String(pct).padStart(3, "0")}%</div>
+            <div className="hidden min-w-[220px] text-end md:block">
+              <div className="label-tech">{t("Civic 2001 · front brake · {pct}%", { pct: String(pct).padStart(3, "0") })}</div>
               <div className="mt-2 h-px w-full bg-border">
                 <div className="h-px bg-signal" style={{ width: `${pct}%` }} />
               </div>
-              <div className="label-tech mt-2">{pct < 100 ? "Scroll to take it apart ↓" : "Every part, in the right place"}</div>
+              <div className="label-tech mt-2">{pct < 100 ? t("Scroll to take it apart ↓") : t("Every part, in the right place")}</div>
             </div>
           </div>
         </div>

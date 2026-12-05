@@ -1,4 +1,5 @@
 import "server-only";
+import { msg } from "@/i18n/msg";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { rowsOf, type Executor, type Tx } from "@/db/client";
@@ -27,7 +28,7 @@ export const EVIDENCE_KINDS = ["oem_catalog", "supplier_document", "physical_ver
 
 export const evidenceSchema = z.object({
   kind: z.enum(EVIDENCE_KINDS),
-  description: z.string().trim().min(5, "Describe the evidence.").max(1000),
+  description: z.string().trim().min(5, msg("Describe the evidence.")).max(1000),
   reference: z
     .string()
     .trim()
@@ -39,8 +40,8 @@ export const evidenceSchema = z.object({
 
 export const fitmentSchema = z
   .object({
-    partId: z.string().uuid("Choose a part."),
-    variantId: z.string().uuid("Choose a vehicle variant."),
+    partId: z.string().uuid(msg("Choose a part.")),
+    variantId: z.string().uuid(msg("Choose a vehicle variant.")),
     yearFrom: year,
     yearTo: year,
     engineCode: z
@@ -69,8 +70,8 @@ export const fitmentSchema = z
       .transform((v) => (v ? v : null)),
     evidence: evidenceSchema.optional(),
   })
-  .refine((d) => !d.yearFrom || !d.yearTo || d.yearFrom <= d.yearTo, { path: ["yearTo"], message: "End year must be after start year." })
-  .refine((d) => d.fitmentType !== "conditional" || !!d.conditions, { path: ["conditions"], message: "Describe the condition for a conditional fit." });
+  .refine((d) => !d.yearFrom || !d.yearTo || d.yearFrom <= d.yearTo, { path: ["yearTo"], message: msg("End year must be after start year.") })
+  .refine((d) => d.fitmentType !== "conditional" || !!d.conditions, { path: ["conditions"], message: msg("Describe the condition for a conditional fit.") });
 
 async function history(tx: Tx, ctx: ServiceContext, fitmentId: string, action: (typeof fitmentReviews.$inferInsert)["action"], from: FitmentStatus | null, to: FitmentStatus | null, note?: string | null) {
   await tx.insert(fitmentReviews).values({ tenantId: ctx.tenantId, fitmentId, action, fromStatus: from, toStatus: to, note: note ?? null, actorId: ctx.userId });
@@ -81,16 +82,16 @@ export async function createFitment(tx: Tx, ctx: ServiceContext, input: unknown)
   assertCan(ctx, "fitment.submit");
   const d = parse(fitmentSchema, input);
   const [part] = await tx.select({ id: parts.id, name: parts.name }).from(parts).where(eq(parts.id, d.partId));
-  if (!part) throw new NotFoundError("Part not found.");
+  if (!part) throw new NotFoundError(msg("Part not found."));
   const [variant] = await tx.select({ id: vehicleVariants.id }).from(vehicleVariants).where(eq(vehicleVariants.id, d.variantId));
-  if (!variant) throw new NotFoundError("Vehicle variant not found.");
+  if (!variant) throw new NotFoundError(msg("Vehicle variant not found."));
   if (d.identifierId) {
     const [i] = await tx.select({ partId: partIdentifiers.partId }).from(partIdentifiers).where(eq(partIdentifiers.id, d.identifierId));
-    if (!i || i.partId !== d.partId) throw new ValidationError(undefined, { identifierId: ["That part number does not belong to this part."] });
+    if (!i || i.partId !== d.partId) throw new ValidationError(undefined, { identifierId: [msg("That part number does not belong to this part.")] });
   }
   if (d.brandId) {
     const [b] = await tx.select({ id: partBrands.id }).from(partBrands).where(eq(partBrands.id, d.brandId));
-    if (!b) throw new ValidationError(undefined, { brandId: ["Brand not found."] });
+    if (!b) throw new ValidationError(undefined, { brandId: [msg("Brand not found.")] });
   }
   const [dupe] = await tx
     .select({ id: partFitments.id })
@@ -104,7 +105,7 @@ export async function createFitment(tx: Tx, ctx: ServiceContext, input: unknown)
         sql`${partFitments.status} <> 'rejected'`,
       ),
     );
-  if (dupe) throw new ConflictError("This part is already mapped to this vehicle. Add evidence to the existing mapping instead.");
+  if (dupe) throw new ConflictError(msg("This part is already mapped to this vehicle. Add evidence to the existing mapping instead."));
   const [f] = await tx
     .insert(partFitments)
     .values({
@@ -135,7 +136,7 @@ export async function createFitment(tx: Tx, ctx: ServiceContext, input: unknown)
 
 async function loadFitment(tx: Executor, id: string) {
   const [f] = await tx.select().from(partFitments).where(eq(partFitments.id, id));
-  if (!f) throw new NotFoundError("Compatibility record not found.");
+  if (!f) throw new NotFoundError(msg("Compatibility record not found."));
   return f;
 }
 
@@ -165,17 +166,17 @@ export const REVIEW_TRANSITIONS: Record<ReviewAction, { to: FitmentStatus; from:
 export async function reviewFitment(tx: Tx, ctx: ServiceContext, fitmentId: string, action: ReviewAction, note: string) {
   assertCan(ctx, "fitment.review");
   const t = REVIEW_TRANSITIONS[action];
-  if (!t) throw new ValidationError("Unknown review action.");
-  if (!note || note.trim().length < 3) throw new ValidationError("Add a review note explaining the decision.", { note: ["Required."] });
+  if (!t) throw new ValidationError(msg("Unknown review action."));
+  if (!note || note.trim().length < 3) throw new ValidationError(msg("Add a review note explaining the decision."), { note: [msg("Required.")] });
   const [f] = await tx.select().from(partFitments).where(eq(partFitments.id, fitmentId)).for("update");
-  if (!f) throw new NotFoundError("Compatibility record not found.");
-  if (f.tenantId !== ctx.tenantId) throw new ForbiddenError("Shared catalog mappings are reviewed by the platform team. Report an issue instead.");
-  if (!t.from.includes(f.status)) throw new ConflictError(`Cannot mark a ${f.status} mapping as ${t.to}.`);
+  if (!f) throw new NotFoundError(msg("Compatibility record not found."));
+  if (f.tenantId !== ctx.tenantId) throw new ForbiddenError(msg("Shared catalog mappings are reviewed by the platform team. Report an issue instead."));
+  if (!t.from.includes(f.status)) throw new ConflictError(msg("Cannot mark a {from} mapping as {to}.")).with({ from: f.status, to: t.to });
   if (t.to === "verified") {
     const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(fitmentEvidence).where(eq(fitmentEvidence.fitmentId, fitmentId));
-    if (n === 0) throw new ConflictError("Add at least one piece of evidence before verifying.");
+    if (n === 0) throw new ConflictError(msg("Add at least one piece of evidence before verifying."));
     const [{ open }] = await tx.select({ open: sql<number>`count(*)::int` }).from(fitmentDisputes).where(and(eq(fitmentDisputes.fitmentId, fitmentId), eq(fitmentDisputes.status, "open")));
-    if (open > 0) throw new ConflictError("Resolve the open dispute before verifying.");
+    if (open > 0) throw new ConflictError(msg("Resolve the open dispute before verifying."));
   }
   await tx.update(partFitments).set({ status: t.to, reviewedBy: ctx.userId, reviewedAt: new Date() }).where(eq(partFitments.id, fitmentId));
   await history(tx, ctx, fitmentId, action, f.status, t.to, note.trim());
@@ -184,7 +185,7 @@ export async function reviewFitment(tx: Tx, ctx: ServiceContext, fitmentId: stri
 
 export const disputeSchema = z.object({
   reason: z.enum(["does_not_fit", "wrong_years", "wrong_part_number", "needs_modification", "other"]),
-  details: z.string().trim().min(5, "Describe what went wrong.").max(1000),
+  details: z.string().trim().min(5, msg("Describe what went wrong.")).max(1000),
 });
 
 /** Anyone who can submit fitments can report a problem. Own mappings become `disputed` immediately. */
@@ -192,7 +193,7 @@ export async function disputeFitment(tx: Tx, ctx: ServiceContext, fitmentId: str
   assertCan(ctx, "fitment.submit");
   const d = parse(disputeSchema, input);
   const [f] = await tx.select().from(partFitments).where(eq(partFitments.id, fitmentId)).for("update");
-  if (!f) throw new NotFoundError("Compatibility record not found.");
+  if (!f) throw new NotFoundError(msg("Compatibility record not found."));
   const [dispute] = await tx.insert(fitmentDisputes).values({ tenantId: ctx.tenantId, fitmentId, reason: d.reason, details: d.details, raisedBy: ctx.userId }).returning();
   if (f.tenantId === ctx.tenantId && f.status !== "rejected") {
     await tx.update(partFitments).set({ status: "disputed" }).where(eq(partFitments.id, fitmentId));
@@ -200,7 +201,7 @@ export async function disputeFitment(tx: Tx, ctx: ServiceContext, fitmentId: str
   }
   await notifyMembers(tx, ctx.tenantId, "fitment.review", {
     kind: "fitment_disputed",
-    title: "Compatibility reported as incorrect",
+    title: msg("Compatibility reported as incorrect"),
     body: d.details.slice(0, 160),
     link: `/parts/fitment/${fitmentId}`,
     severity: "warning",
@@ -212,10 +213,10 @@ export async function disputeFitment(tx: Tx, ctx: ServiceContext, fitmentId: str
 /** upheld → mapping rejected; dismissed → mapping returns to `reviewed`. */
 export async function resolveDispute(tx: Tx, ctx: ServiceContext, disputeId: string, outcome: "upheld" | "dismissed", note: string) {
   assertCan(ctx, "fitment.review");
-  if (!note || note.trim().length < 3) throw new ValidationError("Add a resolution note.", { note: ["Required."] });
+  if (!note || note.trim().length < 3) throw new ValidationError(msg("Add a resolution note."), { note: [msg("Required.")] });
   const [dispute] = await tx.select().from(fitmentDisputes).where(and(eq(fitmentDisputes.tenantId, ctx.tenantId), eq(fitmentDisputes.id, disputeId))).for("update");
-  if (!dispute) throw new NotFoundError("Dispute not found.");
-  if (dispute.status !== "open") throw new ConflictError("This dispute is already resolved.");
+  if (!dispute) throw new NotFoundError(msg("Dispute not found."));
+  if (dispute.status !== "open") throw new ConflictError(msg("This dispute is already resolved."));
   const f = await loadFitment(tx, dispute.fitmentId);
   await tx.update(fitmentDisputes).set({ status: outcome, resolvedBy: ctx.userId, resolvedAt: new Date(), resolutionNote: note.trim() }).where(eq(fitmentDisputes.id, disputeId));
   if (f.tenantId === ctx.tenantId) {
@@ -239,7 +240,7 @@ export async function getFitmentDetail(tx: Executor, ctx: ServiceContext, id: st
     .leftJoin(partIdentifiers, eq(partIdentifiers.id, partFitments.identifierId))
     .leftJoin(users, eq(users.id, partFitments.createdBy))
     .where(eq(partFitments.id, id));
-  if (!row) throw new NotFoundError("Compatibility record not found.");
+  if (!row) throw new NotFoundError(msg("Compatibility record not found."));
   const vehicle = (await getVariantPaths(tx, [row.fitment.variantId])).get(row.fitment.variantId)!;
   const evidence = await tx
     .select({ id: fitmentEvidence.id, kind: fitmentEvidence.kind, description: fitmentEvidence.description, reference: fitmentEvidence.reference, createdAt: fitmentEvidence.createdAt, userName: users.fullName, tenantId: fitmentEvidence.tenantId })

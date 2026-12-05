@@ -1,6 +1,8 @@
 "use server";
 
 import type { ActionState } from "@/server/action";
+import { getT } from "@/i18n/server";
+import { msg } from "@/i18n/msg";
 import { str, tenantAction } from "@/server/tenant-action";
 import { addCustomerVehicle, createCustomer, createSupplier, recordCustomerPayment, recordSupplierPayment, updateCustomer, updateSupplier } from "@/server/modules/parties/service";
 
@@ -31,14 +33,15 @@ export async function saveCustomerAction(_: ActionState, form: FormData): Promis
 export async function customerPaymentAction(_: ActionState, form: FormData): Promise<ActionState> {
   return tenantAction("customers.collect", async (tx, ctx) => {
     const p = await recordCustomerPayment(tx, ctx, { partyId: form.get("partyId"), methodId: form.get("methodId"), amount: form.get("amount"), reference: str(form, "reference") ?? null, notes: str(form, "notes") ?? null });
-    return { message: `Payment ${p.number} recorded.` };
+    const t = await getT();
+    return { message: t("Payment {number} recorded.", { number: p.number }) };
   });
 }
 
 export async function addVehicleAction(_: ActionState, form: FormData): Promise<ActionState> {
   return tenantAction("customers.manage", async (tx, ctx) => {
     await addCustomerVehicle(tx, ctx, String(form.get("customerId")), { description: form.get("description"), registrationNo: str(form, "registrationNo") ?? null, year: str(form, "year") ?? "", variantId: str(form, "variantId") ?? "" });
-    return { message: "Vehicle added." };
+    return { message: msg("Vehicle added.") };
   });
 }
 
@@ -58,6 +61,7 @@ export async function saveSupplierAction(_: ActionState, form: FormData): Promis
 export async function supplierPaymentAction(_: ActionState, form: FormData): Promise<ActionState> {
   return tenantAction("suppliers.pay", async (tx, ctx) => {
     const p = await recordSupplierPayment(tx, ctx, { partyId: form.get("partyId"), methodId: form.get("methodId"), amount: form.get("amount"), reference: str(form, "reference") ?? null, notes: str(form, "notes") ?? null });
-    return { message: `Payment ${p.number} recorded.` };
+    const t = await getT();
+    return { message: t("Payment {number} recorded.", { number: p.number }) };
   });
 }

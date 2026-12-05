@@ -1,3 +1,4 @@
+import { msg } from "@/i18n/msg";
 /**
  * Minimal RFC 4180 CSV parser/serializer. Handles quoted fields, escaped quotes,
  * CRLF/LF line endings and a UTF-8 BOM. No dependency needed for this.
@@ -40,7 +41,7 @@ export function parseCsv(input: string): string[][] {
       field += ch;
     }
   }
-  if (inQuotes) throw new Error("CSV has an unterminated quoted field.");
+  if (inQuotes) throw new Error(msg("CSV has an unterminated quoted field."));
   if (field !== "" || row.length > 0) {
     row.push(field);
     rows.push(row);

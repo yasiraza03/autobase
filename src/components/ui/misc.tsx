@@ -3,21 +3,23 @@ import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Info, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/text";
 import { formatMoney } from "@/lib/money";
+import { getT } from "@/i18n/server";
 
 /**
  * Page title block. `code` is the page's mono sheet reference (e.g. "PRT-01"),
  * part of the "Tolerance" drawing language: every screen is a documented sheet.
  */
-export function PageHeader({ title, description, actions, crumbs, code }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; crumbs?: { href?: string; label: string }[]; code?: string }) {
+export async function PageHeader({ title, description, actions, crumbs, code }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; crumbs?: { href?: string; label: string }[]; code?: string }) {
+  const t = await getT();
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
       <div className="min-w-0">
         {crumbs?.length || code ? (
-          <nav aria-label="Breadcrumb" className="mb-2 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-subtle">
-            {code ? <span className="mr-1 rounded-sm border border-border-strong/70 px-1 py-px text-[10px] text-muted">{code}</span> : null}
+          <nav aria-label={t("Breadcrumb")} className="mb-2 flex flex-wrap items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-subtle">
+            {code ? <span className="me-1 rounded-sm border border-border-strong/70 px-1 py-px text-[10px] text-muted">{code}</span> : null}
             {crumbs?.map((c, i) => (
               <span key={i} className="flex items-center gap-1.5">
-                {i > 0 ? <ChevronRight className="h-3 w-3 opacity-60" /> : null}
+                {i > 0 ? <ChevronRight className="h-3 w-3 opacity-60 rtl:-scale-x-100" /> : null}
                 {c.href ? <Link href={c.href} className="hover:text-fg">{c.label}</Link> : <span className="text-muted">{c.label}</span>}
               </span>
             ))}
@@ -37,10 +39,10 @@ export function EmptyState({ icon: Icon, title, description, action, className }
       {Icon ? (
         <div className="relative mb-4 flex h-12 w-12 items-center justify-center text-subtle">
           {/* registration marks, like a drawing's empty frame */}
-          <span aria-hidden className="absolute left-0 top-0 h-2.5 w-2.5 border-l border-t border-border-strong" />
-          <span aria-hidden className="absolute right-0 top-0 h-2.5 w-2.5 border-r border-t border-border-strong" />
-          <span aria-hidden className="absolute bottom-0 left-0 h-2.5 w-2.5 border-b border-l border-border-strong" />
-          <span aria-hidden className="absolute bottom-0 right-0 h-2.5 w-2.5 border-b border-r border-border-strong" />
+          <span aria-hidden className="absolute start-0 top-0 h-2.5 w-2.5 border-s border-t border-border-strong" />
+          <span aria-hidden className="absolute end-0 top-0 h-2.5 w-2.5 border-e border-t border-border-strong" />
+          <span aria-hidden className="absolute bottom-0 start-0 h-2.5 w-2.5 border-b border-s border-border-strong" />
+          <span aria-hidden className="absolute bottom-0 end-0 h-2.5 w-2.5 border-b border-e border-border-strong" />
           <Icon className="h-5 w-5" strokeWidth={1.5} />
         </div>
       ) : null}
@@ -62,7 +64,7 @@ export function Stat({ label, value, sub, definition, tone, href }: { label: str
             <Info className="h-3 w-3" />
           </span>
         ) : null}
-        {tone ? <span aria-hidden className={cn("ml-auto h-1.5 w-1.5", tone === "danger" && "bg-danger", tone === "warning" && "bg-warning", tone === "success" && "bg-success")} /> : null}
+        {tone ? <span aria-hidden className={cn("ms-auto h-1.5 w-1.5", tone === "danger" && "bg-danger", tone === "warning" && "bg-warning", tone === "success" && "bg-success")} /> : null}
       </div>
       <div className={cn("mt-2 font-wide text-[24px] font-semibold leading-none tracking-[-0.03em] tabular", tone === "danger" && "text-danger", tone === "warning" && "text-warning", tone === "success" && "text-success")}>{value}</div>
       {sub ? <div className="mt-1.5 text-[12px] text-subtle">{sub}</div> : null}
@@ -100,22 +102,21 @@ export function LinkTabs({ tabs, active }: { tabs: { href: string; label: string
   );
 }
 
-export function Pagination({ page, pageSize, total, hrefFor }: { page: number; pageSize: number; total: number; hrefFor: (page: number) => string }) {
+export async function Pagination({ page, pageSize, total, hrefFor }: { page: number; pageSize: number; total: number; hrefFor: (page: number) => string }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
+  const t = await getT();
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   return (
     <div className="flex items-center justify-between border-t border-border px-4 py-3 text-[13px] text-muted">
-      <span className="tabular">
-        {from}–{to} of {total}
-      </span>
+      <span className="tabular">{t("{from}–{to} of {total}", { from, to, total })}</span>
       <div className="flex gap-1">
-        <Link aria-disabled={page <= 1} href={hrefFor(Math.max(1, page - 1))} className={cn("flex h-8 w-8 items-center justify-center rounded-sm border border-border hover:bg-surface-2", page <= 1 && "pointer-events-none opacity-40")} aria-label="Previous page">
-          <ChevronLeft className="h-4 w-4" />
+        <Link aria-disabled={page <= 1} href={hrefFor(Math.max(1, page - 1))} className={cn("flex h-8 w-8 items-center justify-center rounded-sm border border-border hover:bg-surface-2", page <= 1 && "pointer-events-none opacity-40")} aria-label={t("Previous page")}>
+          <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
         </Link>
-        <Link aria-disabled={page >= pages} href={hrefFor(Math.min(pages, page + 1))} className={cn("flex h-8 w-8 items-center justify-center rounded-sm border border-border hover:bg-surface-2", page >= pages && "pointer-events-none opacity-40")} aria-label="Next page">
-          <ChevronRight className="h-4 w-4" />
+        <Link aria-disabled={page >= pages} href={hrefFor(Math.min(pages, page + 1))} className={cn("flex h-8 w-8 items-center justify-center rounded-sm border border-border hover:bg-surface-2", page >= pages && "pointer-events-none opacity-40")} aria-label={t("Next page")}>
+          <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
         </Link>
       </div>
     </div>
@@ -123,10 +124,10 @@ export function Pagination({ page, pageSize, total, hrefFor }: { page: number; p
 }
 
 export function Notice({ tone = "info", title, children }: { tone?: "info" | "warning" | "danger" | "success"; title?: string; children: ReactNode }) {
-  const map = { info: "border-l-info bg-info-soft", warning: "border-l-warning bg-warning-soft", danger: "border-l-danger bg-danger-soft", success: "border-l-success bg-success-soft" };
+  const map = { info: "border-s-info bg-info-soft", warning: "border-s-warning bg-warning-soft", danger: "border-s-danger bg-danger-soft", success: "border-s-success bg-success-soft" };
   const ink = { info: "text-info", warning: "text-warning", danger: "text-danger", success: "text-success" };
   return (
-    <div className={cn("rounded-sm border border-border border-l-[3px] px-4 py-3 text-sm text-fg", map[tone])} role={tone === "danger" ? "alert" : "note"}>
+    <div className={cn("rounded-sm border border-border border-s-[3px] px-4 py-3 text-sm text-fg", map[tone])} role={tone === "danger" ? "alert" : "note"}>
       {title ? <p className={cn("font-semibold", ink[tone])}>{title}</p> : null}
       <div className={cn(title && "mt-0.5", "text-[13px] leading-relaxed text-fg/85")}>{children}</div>
     </div>

@@ -1,4 +1,5 @@
 import "server-only";
+import { msg } from "@/i18n/msg";
 import { sql } from "drizzle-orm";
 import { rowsOf, type Executor } from "@/db/client";
 import { normalizePartNumber, normalizeText } from "@/lib/text";
@@ -175,11 +176,11 @@ export async function searchVehicles(tx: Executor, q: string, limit = 8): Promis
 export type MatchTier = "same_part_number" | "verified_fit" | "conditional" | "unverified" | "disputed";
 
 export const MATCH_TIER_LABEL: Record<MatchTier, string> = {
-  same_part_number: "Same part number",
-  verified_fit: "Verified fit",
-  conditional: "Conditional fit",
-  unverified: "Unverified — check before selling",
-  disputed: "Disputed",
+  same_part_number: msg("Same part number"),
+  verified_fit: msg("Verified fit"),
+  conditional: msg("Conditional fit"),
+  unverified: msg("Unverified — check before selling"),
+  disputed: msg("Disputed"),
 };
 
 export type FitmentResult = {

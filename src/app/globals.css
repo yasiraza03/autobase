@@ -248,3 +248,52 @@
     }
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Urdu (right-to-left)                                                 */
+/* ------------------------------------------------------------------ */
+:root[lang="ur"] {
+  --font-sans: var(--font-naskh), var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-nastaliq), var(--font-naskh), serif;
+}
+/* Tracking breaks the joins of Arabic-script letters. */
+:root[lang="ur"] body,
+:root[lang="ur"] body * {
+  letter-spacing: normal !important;
+}
+/* Nastaliq is tall and slanted: it needs generous leading and no width axis. */
+:root[lang="ur"] .font-display {
+  font-stretch: normal;
+  font-variation-settings: normal;
+  font-weight: 700;
+  line-height: 1.7 !important;
+}
+:root[lang="ur"] body {
+  line-height: 1.75;
+}
+/* Nastaliq reads larger than Latin at the same size: scale big headings down a little. */
+:root[lang="ur"] h1.font-display,
+:root[lang="ur"] h2.font-display {
+  zoom: 0.8;
+  padding-top: 0.35em;
+}
+/* Small labels: monospace fonts have no joined Urdu letters, and Urdu has no capitals. */
+:root[lang="ur"] .label-tech {
+  font-family: var(--font-naskh), sans-serif;
+  font-size: 12px;
+  line-height: 1.6;
+  text-transform: none;
+}
+/* Codes, part numbers, emails and money stay left-to-right inside Urdu text. */
+:root[lang="ur"] .font-mono,
+:root[lang="ur"] .tabular-nums,
+:root[lang="ur"] input[type="email"],
+:root[lang="ur"] input[type="password"],
+:root[lang="ur"] input[type="tel"],
+:root[lang="ur"] input[type="number"],
+:root[lang="ur"] input[inputmode="numeric"] {
+  font-family: var(--font-archivo), var(--font-naskh), ui-sans-serif, sans-serif;
+}
+:root[lang="ur"] .font-mono {
+  font-family: var(--font-mono);
+}

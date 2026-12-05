@@ -2,6 +2,8 @@
 
 import type { ActionState } from "@/server/action";
 import { lines, str, tenantAction, tenantVoid } from "@/server/tenant-action";
+import { getT } from "@/i18n/server";
+import { msg } from "@/i18n/msg";
 import { adjustStock, cancelTransfer, createStockCount, createTransfer, postStockCount, receiveTransfer, recordCountedQuantities } from "@/server/modules/inventory/service";
 
 export async function adjustStockAction(_: ActionState, form: FormData): Promise<ActionState> {
@@ -15,7 +17,7 @@ export async function adjustStockAction(_: ActionState, form: FormData): Promise
       unitCost: str(form, "unitCost") ?? "",
       notes: str(form, "notes"),
     });
-    return { message: `Recorded. New balance in this warehouse: ${r.balanceAfter}.` };
+    return { message: (await getT())("Recorded. New balance in this warehouse: {n}.", { n: r.balanceAfter }) };
   });
 }
 
@@ -56,8 +58,9 @@ export async function saveCountAction(_: ActionState, form: FormData): Promise<A
     await recordCountedQuantities(tx, ctx, id, counted);
     if (form.get("post") === "1") {
       const r = await postStockCount(tx, ctx, id);
-      return { message: `Count posted. ${r.corrections} correction${r.corrections === 1 ? "" : "s"} written to the stock ledger.` };
+      const t = await getT();
+      return { message: r.corrections === 1 ? t("Count posted. 1 correction written to the stock ledger.") : t("Count posted. {n} corrections written to the stock ledger.", { n: r.corrections }) };
     }
-    return { message: "Counts saved. Post the count when you're done to apply corrections." };
+    return { message: msg("Counts saved. Post the count when you're done to apply corrections.") };
   });
 }

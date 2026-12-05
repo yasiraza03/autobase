@@ -4,6 +4,7 @@ import { z } from "zod";
 import { rowsOf, type Executor, type Tx } from "@/db/client";
 import { customerPayments, customerVehicles, customers, paymentMethods, supplierPayments, suppliers, vehicleVariants } from "@/db/schema";
 import { NotFoundError, ValidationError, zodFieldErrors } from "@/lib/errors";
+import { msg } from "@/i18n/msg";
 import { toMinor } from "@/lib/money";
 import { audit } from "@/server/audit";
 import { assertCan, type ServiceContext } from "@/server/authz";
@@ -30,7 +31,7 @@ const optMoney = z
     z
       .string()
       .trim()
-      .regex(/^\d{1,12}(\.\d{1,2})?$/, "Enter a valid amount."),
+      .regex(/^\d{1,12}(\.\d{1,2})?$/, msg("Enter a valid amount.")),
   ])
   .optional()
   .nullable();
@@ -38,7 +39,7 @@ const phone = z
   .string()
   .trim()
   .max(24)
-  .regex(/^$|^[+\d][\d\s-]{5,22}$/, "Enter a valid phone number.")
+  .regex(/^$|^[+\d][\d\s-]{5,22}$/, msg("Enter a valid phone number."))
   .optional()
   .nullable()
   .transform((v) => (v ? v : null));
@@ -48,10 +49,10 @@ const phone = z
 /* ------------------------------------------------------------------ */
 
 export const customerSchema = z.object({
-  name: z.string().trim().min(2, "Enter a name.").max(120),
+  name: z.string().trim().min(2, msg("Enter a name.")).max(120),
   phone,
   email: z
-    .union([z.literal(""), z.string().trim().email("Enter a valid email.")])
+    .union([z.literal(""), z.string().trim().email(msg("Enter a valid email."))])
     .optional()
     .nullable()
     .transform((v) => (v ? v : null)),
@@ -94,14 +95,14 @@ export async function updateCustomer(tx: Tx, ctx: ServiceContext, id: string, in
     .set(d)
     .where(and(eq(customers.tenantId, ctx.tenantId), eq(customers.id, id)))
     .returning();
-  if (!c) throw new NotFoundError("Customer not found.");
+  if (!c) throw new NotFoundError(msg("Customer not found."));
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "customer.updated", entityType: "customer", entityId: id, summary: c.name });
   return c;
 }
 
 export async function getCustomer(tx: Executor, ctx: ServiceContext, id: string) {
   const [c] = await tx.select().from(customers).where(and(eq(customers.tenantId, ctx.tenantId), eq(customers.id, id)));
-  if (!c) throw new NotFoundError("Customer not found.");
+  if (!c) throw new NotFoundError(msg("Customer not found."));
   const balance = await customerBalance(tx, ctx.tenantId, id);
   const vehicles = await tx.select().from(customerVehicles).where(eq(customerVehicles.customerId, id)).orderBy(asc(customerVehicles.createdAt));
   return { ...c, balance, vehicles };
@@ -148,7 +149,7 @@ export async function searchCustomers(tx: Executor, ctx: ServiceContext, q: stri
 }
 
 export const customerVehicleSchema = z.object({
-  description: z.string().trim().min(2, "Describe the vehicle.").max(120),
+  description: z.string().trim().min(2, msg("Describe the vehicle.")).max(120),
   variantId: z
     .union([z.literal("").transform(() => null), z.string().uuid()])
     .optional()
@@ -161,22 +162,22 @@ export async function addCustomerVehicle(tx: Tx, ctx: ServiceContext, customerId
   assertCan(ctx, "customers.manage");
   const d = parse(customerVehicleSchema, input);
   const [c] = await tx.select({ id: customers.id }).from(customers).where(and(eq(customers.tenantId, ctx.tenantId), eq(customers.id, customerId)));
-  if (!c) throw new NotFoundError("Customer not found.");
+  if (!c) throw new NotFoundError(msg("Customer not found."));
   if (d.variantId) {
     const [v] = await tx.select({ id: vehicleVariants.id }).from(vehicleVariants).where(eq(vehicleVariants.id, d.variantId));
-    if (!v) throw new NotFoundError("Vehicle variant not found.");
+    if (!v) throw new NotFoundError(msg("Vehicle variant not found."));
   }
   await tx.insert(customerVehicles).values({ tenantId: ctx.tenantId, customerId, description: d.description, variantId: d.variantId ?? null, registrationNo: d.registrationNo, year: d.year ?? null });
 }
 
 export const paymentSchema = z.object({
   partyId: z.string().uuid(),
-  methodId: z.string().uuid("Choose a payment method."),
+  methodId: z.string().uuid(msg("Choose a payment method.")),
   amount: z
     .string()
     .trim()
     .transform((v) => v.replace(/,/g, ""))
-    .refine((v) => /^\d{1,12}(\.\d{1,2})?$/.test(v) && toMinor(v) > BigInt(0), "Enter an amount greater than zero."),
+    .refine((v) => /^\d{1,12}(\.\d{1,2})?$/.test(v) && toMinor(v) > BigInt(0), msg("Enter an amount greater than zero.")),
   reference: optText(80),
   notes: optText(500),
 });
@@ -186,7 +187,7 @@ async function assertMethod(tx: Executor, ctx: ServiceContext, methodId: string)
     .select({ id: paymentMethods.id })
     .from(paymentMethods)
     .where(and(eq(paymentMethods.tenantId, ctx.tenantId), eq(paymentMethods.id, methodId), eq(paymentMethods.isActive, true)));
-  if (!m) throw new ValidationError(undefined, { methodId: ["Payment method not found."] });
+  if (!m) throw new ValidationError(undefined, { methodId: [msg("Payment method not found.")] });
 }
 
 /**
@@ -197,7 +198,7 @@ export async function recordCustomerPayment(tx: Tx, ctx: ServiceContext, input: 
   assertCan(ctx, "customers.collect");
   const d = parse(paymentSchema, input);
   const [c] = await tx.select({ id: customers.id, name: customers.name }).from(customers).where(and(eq(customers.tenantId, ctx.tenantId), eq(customers.id, d.partyId)));
-  if (!c) throw new NotFoundError("Customer not found.");
+  if (!c) throw new NotFoundError(msg("Customer not found."));
   await assertMethod(tx, ctx, d.methodId);
   const number = await nextNumber(tx, ctx.tenantId, "customer_payment");
   const [p] = await tx
@@ -225,7 +226,7 @@ export async function getCustomerPayment(tx: Executor, ctx: ServiceContext, id: 
     .innerJoin(customers, eq(customers.id, customerPayments.customerId))
     .innerJoin(paymentMethods, eq(paymentMethods.id, customerPayments.methodId))
     .where(and(eq(customerPayments.tenantId, ctx.tenantId), eq(customerPayments.id, id)));
-  if (!p) throw new NotFoundError("Payment not found.");
+  if (!p) throw new NotFoundError(msg("Payment not found."));
   return { ...p, balanceAfter: await customerBalance(tx, ctx.tenantId, p.payment.customerId) };
 }
 
@@ -234,10 +235,10 @@ export async function getCustomerPayment(tx: Executor, ctx: ServiceContext, id: 
 /* ------------------------------------------------------------------ */
 
 export const supplierSchema = z.object({
-  name: z.string().trim().min(2, "Enter a name.").max(120),
+  name: z.string().trim().min(2, msg("Enter a name.")).max(120),
   phone,
   email: z
-    .union([z.literal(""), z.string().trim().email("Enter a valid email.")])
+    .union([z.literal(""), z.string().trim().email(msg("Enter a valid email."))])
     .optional()
     .nullable()
     .transform((v) => (v ? v : null)),
@@ -274,14 +275,14 @@ export async function updateSupplier(tx: Tx, ctx: ServiceContext, id: string, in
     .set(d)
     .where(and(eq(suppliers.tenantId, ctx.tenantId), eq(suppliers.id, id)))
     .returning();
-  if (!s) throw new NotFoundError("Supplier not found.");
+  if (!s) throw new NotFoundError(msg("Supplier not found."));
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "supplier.updated", entityType: "supplier", entityId: id, summary: s.name });
   return s;
 }
 
 export async function getSupplier(tx: Executor, ctx: ServiceContext, id: string) {
   const [s] = await tx.select().from(suppliers).where(and(eq(suppliers.tenantId, ctx.tenantId), eq(suppliers.id, id)));
-  if (!s) throw new NotFoundError("Supplier not found.");
+  if (!s) throw new NotFoundError(msg("Supplier not found."));
   const balance = await supplierBalance(tx, ctx.tenantId, id);
   const [stats] = rowsOf<{ receipts: number; purchased: string; returns: number; returned: string; on_time: number | null }>(
     await tx.execute(sql`
@@ -326,7 +327,7 @@ export async function recordSupplierPayment(tx: Tx, ctx: ServiceContext, input: 
   assertCan(ctx, "suppliers.pay");
   const d = parse(paymentSchema, input);
   const [s] = await tx.select({ id: suppliers.id, name: suppliers.name }).from(suppliers).where(and(eq(suppliers.tenantId, ctx.tenantId), eq(suppliers.id, d.partyId)));
-  if (!s) throw new NotFoundError("Supplier not found.");
+  if (!s) throw new NotFoundError(msg("Supplier not found."));
   await assertMethod(tx, ctx, d.methodId);
   const number = await nextNumber(tx, ctx.tenantId, "supplier_payment");
   const [p] = await tx

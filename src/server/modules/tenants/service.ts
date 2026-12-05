@@ -1,4 +1,8 @@
 import "server-only";
+import { inviteEmail } from "@/server/emails";
+import { translate } from "@/i18n/translate";
+import { msg } from "@/i18n/msg";
+import type { Locale } from "@/i18n/config";
 import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Executor, type Tx } from "@/db/client";
@@ -8,7 +12,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError, zodField
 import { audit } from "@/server/audit";
 import { generateToken, sha256Hex } from "@/server/auth/crypto";
 import { appUrl, sendMail } from "@/server/mail";
-import { assignableRoles, ROLES, type Role } from "@/server/permissions";
+import { assignableRoles, ROLE_LABELS, ROLES, type Role } from "@/server/permissions";
 import { assertCan, type ServiceContext } from "@/server/authz";
 
 export const ONBOARDING_STEPS = ["business", "details", "configuration", "payments", "team", "checklist"] as const;
@@ -20,8 +24,8 @@ function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
 }
 
 export const createBusinessSchema = z.object({
-  name: z.string().trim().min(2, "Enter your business name.").max(120),
-  businessType: z.enum(["motorcycle", "car", "mixed", "wholesale"], { error: "Choose a business type." }),
+  name: z.string().trim().min(2, msg("Enter your business name.")).max(120),
+  businessType: z.enum(["motorcycle", "car", "mixed", "wholesale"], { error: msg("Choose a business type.") }),
 });
 
 /**
@@ -46,13 +50,13 @@ export async function createBusiness(userId: string, input: unknown) {
 }
 
 export const businessDetailsSchema = z.object({
-  ownerName: z.string().trim().min(2, "Enter the owner's name.").max(120),
+  ownerName: z.string().trim().min(2, msg("Enter the owner's name.")).max(120),
   phone: z
     .string()
     .trim()
-    .regex(/^[+\d][\d\s-]{6,19}$/, "Enter a valid phone number."),
-  country: z.string().trim().length(2, "Choose a country.").default("PK"),
-  city: z.string().trim().min(2, "Enter a city.").max(80),
+    .regex(/^[+\d][\d\s-]{6,19}$/, msg("Enter a valid phone number.")),
+  country: z.string().trim().length(2, msg("Choose a country.")).default("PK"),
+  city: z.string().trim().min(2, msg("Enter a city.")).max(80),
   address: z.string().trim().max(300).optional(),
   currency: z.string().trim().length(3).default("PKR"),
   locale: z.enum(["en", "ur"]).default("en"),
@@ -62,7 +66,7 @@ export const businessDetailsSchema = z.object({
 export const businessConfigSchema = z.object({
   pricingMode: z.enum(["retail", "wholesale", "both"]),
   businessHours: z.string().trim().max(120).optional(),
-  warehouseName: z.string().trim().min(2, "Name your main warehouse.").max(80),
+  warehouseName: z.string().trim().min(2, msg("Name your main warehouse.")).max(80),
   allowNegativeStock: z.boolean().default(false),
   defaultTaxPercent: z.coerce.number().min(0).max(100).default(0),
   receiptHeader: z.string().trim().max(200).optional(),
@@ -130,12 +134,12 @@ export async function onboardingChecklist(tx: Executor, ctx: ServiceContext) {
       (select count(*) from invitations where tenant_id = ${ctx.tenantId} and revoked_at is null)::int as invites`);
   const row = (Array.isArray(r) ? r[0] : (r as { rows: Record<string, number>[] }).rows[0]) as Record<string, number>;
   return [
-    { key: "product", label: "Add your first product", done: row.products > 0, href: "/products/new" },
-    { key: "stock", label: "Record opening stock", done: row.movements > 0, href: "/inventory/adjust" },
-    { key: "supplier", label: "Add a supplier", done: row.suppliers > 0, href: "/suppliers?new=1" },
-    { key: "customer", label: "Add a customer or workshop", done: row.customers > 0, href: "/customers?new=1" },
-    { key: "team", label: "Invite a team member", done: row.members > 1 || row.invites > 0, href: "/settings/team" },
-    { key: "sale", label: "Make your first sale", done: row.sales > 0, href: "/pos" },
+    { key: "product", label: msg("Add your first product"), done: row.products > 0, href: "/products/new" },
+    { key: "stock", label: msg("Record opening stock"), done: row.movements > 0, href: "/inventory/adjust" },
+    { key: "supplier", label: msg("Add a supplier"), done: row.suppliers > 0, href: "/suppliers?new=1" },
+    { key: "customer", label: msg("Add a customer or workshop"), done: row.customers > 0, href: "/customers?new=1" },
+    { key: "team", label: msg("Invite a team member"), done: row.members > 1 || row.invites > 0, href: "/settings/team" },
+    { key: "sale", label: msg("Make your first sale"), done: row.sales > 0, href: "/pos" },
   ];
 }
 
@@ -167,20 +171,20 @@ export async function updateTenantSettings(tx: Tx, ctx: ServiceContext, input: u
 const INVITE_TTL_MS = 7 * 86_400_000;
 
 export const inviteSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Enter a valid email address."),
+  email: z.string().trim().toLowerCase().email(msg("Enter a valid email address.")),
   role: z.enum(ROLES),
 });
 
 export async function inviteMember(tx: Tx, ctx: ServiceContext & { inviterName: string; tenantName: string }, input: unknown) {
   assertCan(ctx, "team.manage");
   const d = parse(inviteSchema, input);
-  if (!assignableRoles(ctx.role).includes(d.role)) throw new ForbiddenError("You cannot assign that role.");
+  if (!assignableRoles(ctx.role).includes(d.role)) throw new ForbiddenError(msg("You cannot assign that role."));
   const existing = await tx
     .select({ id: tenantUsers.id })
     .from(tenantUsers)
     .innerJoin(users, eq(users.id, tenantUsers.userId))
     .where(and(eq(tenantUsers.tenantId, ctx.tenantId), sql`lower(${users.email}) = ${d.email}`));
-  if (existing.length) throw new ConflictError("This person is already a member of your business.");
+  if (existing.length) throw new ConflictError(msg("This person is already a member of your business."));
   const token = generateToken();
   const [inv] = await tx
     .insert(invitations)
@@ -191,12 +195,9 @@ export async function inviteMember(tx: Tx, ctx: ServiceContext & { inviterName: 
   return { invitation: inv, token, mail: { to: d.email, inviterName: ctx.inviterName, tenantName: ctx.tenantName, role: d.role } };
 }
 
-export async function sendInviteEmail(mail: { to: string; inviterName: string; tenantName: string; role: Role }, token: string) {
-  await sendMail({
-    to: mail.to,
-    subject: `${mail.inviterName} invited you to ${mail.tenantName} on Autobase`,
-    body: `${mail.inviterName} invited you to join ${mail.tenantName} as ${mail.role.replace("_", " ")}.\n\nAccept the invitation:\n${appUrl(`/invite/${token}`)}\n\nThis invitation expires in 7 days.`,
-  });
+export async function sendInviteEmail(mail: { to: string; inviterName: string; tenantName: string; role: Role }, token: string, locale: Locale = "en") {
+  const role = translate(locale, ROLE_LABELS[mail.role]);
+  await sendMail(inviteEmail(locale, mail.to, mail.tenantName, role, mail.inviterName, appUrl(`/invite/${token}`), 7));
 }
 
 export async function revokeInvitation(tx: Tx, ctx: ServiceContext, id: string) {
@@ -221,9 +222,9 @@ export async function findInvitation(token: string) {
 
 export async function acceptInvitation(token: string, user: { id: string; email: string }) {
   const inv = await findInvitation(token);
-  if (!inv) throw new NotFoundError("This invitation is invalid or has expired.");
+  if (!inv) throw new NotFoundError(msg("This invitation is invalid or has expired."));
   if (inv.email.toLowerCase() !== user.email.toLowerCase()) {
-    throw new ForbiddenError(`This invitation was sent to ${inv.email}. Sign in with that email to accept it.`);
+    throw new ForbiddenError(msg("This invitation was sent to {email}. Sign in with that email to accept it.")).with({ email: inv.email });
   }
   return withSystem(async (tx) => {
     await tx.insert(tenantUsers).values({ tenantId: inv.tenantId, userId: user.id, role: inv.role }).onConflictDoNothing();
@@ -250,17 +251,17 @@ export async function listTeam(tx: Executor, ctx: ServiceContext) {
 
 export async function changeMemberRole(tx: Tx, ctx: ServiceContext, memberId: string, role: Role) {
   assertCan(ctx, "team.manage");
-  if (!assignableRoles(ctx.role).includes(role)) throw new ForbiddenError("You cannot assign that role.");
+  if (!assignableRoles(ctx.role).includes(role)) throw new ForbiddenError(msg("You cannot assign that role."));
   const [m] = await tx.select().from(tenantUsers).where(and(eq(tenantUsers.tenantId, ctx.tenantId), eq(tenantUsers.id, memberId)));
-  if (!m) throw new NotFoundError("Member not found.");
-  if (m.userId === ctx.userId) throw new ConflictError("You cannot change your own role.");
-  if (m.role === "owner" && ctx.role !== "owner") throw new ForbiddenError("Only an owner can change another owner's role.");
+  if (!m) throw new NotFoundError(msg("Member not found."));
+  if (m.userId === ctx.userId) throw new ConflictError(msg("You cannot change your own role."));
+  if (m.role === "owner" && ctx.role !== "owner") throw new ForbiddenError(msg("Only an owner can change another owner's role."));
   if (m.role === "owner") {
     const [{ n }] = await tx
       .select({ n: sql<number>`count(*)::int` })
       .from(tenantUsers)
       .where(and(eq(tenantUsers.tenantId, ctx.tenantId), eq(tenantUsers.role, "owner"), eq(tenantUsers.status, "active")));
-    if (n <= 1 && role !== "owner") throw new ConflictError("A business must keep at least one owner.");
+    if (n <= 1 && role !== "owner") throw new ConflictError(msg("A business must keep at least one owner."));
   }
   await tx.update(tenantUsers).set({ role }).where(eq(tenantUsers.id, memberId));
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "team.role_changed", entityType: "tenant_user", entityId: memberId, data: { from: m.role, to: role } });
@@ -269,9 +270,9 @@ export async function changeMemberRole(tx: Tx, ctx: ServiceContext, memberId: st
 export async function setMemberStatus(tx: Tx, ctx: ServiceContext, memberId: string, status: "active" | "disabled") {
   assertCan(ctx, "team.manage");
   const [m] = await tx.select().from(tenantUsers).where(and(eq(tenantUsers.tenantId, ctx.tenantId), eq(tenantUsers.id, memberId)));
-  if (!m) throw new NotFoundError("Member not found.");
-  if (m.userId === ctx.userId) throw new ConflictError("You cannot disable yourself.");
-  if (m.role === "owner" && ctx.role !== "owner") throw new ForbiddenError("Only an owner can disable an owner.");
+  if (!m) throw new NotFoundError(msg("Member not found."));
+  if (m.userId === ctx.userId) throw new ConflictError(msg("You cannot disable yourself."));
+  if (m.role === "owner" && ctx.role !== "owner") throw new ForbiddenError(msg("Only an owner can disable an owner."));
   await tx.update(tenantUsers).set({ status }).where(eq(tenantUsers.id, memberId));
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: `team.member_${status}`, entityType: "tenant_user", entityId: memberId });
 }
@@ -296,7 +297,7 @@ export async function createWarehouse(tx: Tx, ctx: ServiceContext, input: unknow
   assertCan(ctx, "settings.manage");
   const d = parse(z.object({ branchId: z.string().uuid(), name: z.string().trim().min(2).max(80), code: z.string().trim().max(12).optional() }), input);
   const [b] = await tx.select({ id: branches.id }).from(branches).where(and(eq(branches.tenantId, ctx.tenantId), eq(branches.id, d.branchId)));
-  if (!b) throw new NotFoundError("Branch not found.");
+  if (!b) throw new NotFoundError(msg("Branch not found."));
   const [wh] = await tx.insert(warehouses).values({ tenantId: ctx.tenantId, branchId: d.branchId, name: d.name, code: d.code }).returning();
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "settings.warehouse_created", entityType: "warehouse", entityId: wh.id, summary: d.name });
   return wh;

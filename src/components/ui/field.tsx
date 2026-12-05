@@ -5,8 +5,12 @@ import { FieldError } from "./form-client";
 const control =
   "w-full rounded-sm border border-border-strong/70 bg-surface px-3 text-sm text-fg placeholder:text-subtle transition-colors hover:border-fg/35 focus:border-fg focus:outline-none focus:ring-2 focus:ring-signal/25 disabled:opacity-60 aria-[invalid=true]:border-danger";
 
+const LTR_TYPES = new Set(["email", "password", "tel", "number", "url"]);
+
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(control, "h-9", className)} {...props} />;
+  // Emails, passwords, phone numbers and amounts read left-to-right even in Urdu.
+  const dir = props.dir ?? (LTR_TYPES.has(props.type ?? "") || props.inputMode === "numeric" || props.inputMode === "decimal" ? "ltr" : undefined);
+  return <input className={cn(control, "h-9", className)} {...props} dir={dir} />;
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
@@ -15,7 +19,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
 
 export function Select({ className, children, ...props }: ComponentProps<"select">) {
   return (
-    <select className={cn(control, "h-9 appearance-none bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat pr-8", className)} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23767b81' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }} {...props}>
+    <select className={cn(control, "h-9 appearance-none bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat pe-8", className)} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23767b81' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }} {...props}>
       {children}
     </select>
   );
@@ -31,7 +35,7 @@ export function Field({ label, name, hint, children, className, required, htmlFo
     <div className={cn("flex flex-col gap-1.5", className)}>
       <Label htmlFor={htmlFor ?? name}>
         {label}
-        {required ? <span className="ml-0.5 text-danger" aria-hidden>*</span> : null}
+        {required ? <span className="ms-0.5 text-danger" aria-hidden>*</span> : null}
       </Label>
       {children}
       {hint ? <p className="text-xs text-subtle">{hint}</p> : null}

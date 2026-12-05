@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { ValidationError } from "@/lib/errors";
+import { msg } from "@/i18n/msg";
 import { runAction, type ActionState } from "@/server/action";
 import { getRequestMeta, requireTenantForAction } from "@/server/context";
 import { bool, str, tenantAction, tenantVoid } from "@/server/tenant-action";
@@ -33,7 +34,7 @@ export async function saveBusinessAction(_: ActionState, form: FormData): Promis
       receiptHeader: str(form, "receiptHeader"),
       receiptFooter: str(form, "receiptFooter"),
     });
-    return { message: "Settings saved." };
+    return { message: msg("Settings saved.") };
   });
 }
 
@@ -51,7 +52,7 @@ export async function revokeInviteAction(form: FormData) {
 export async function changeRoleAction(_: ActionState, form: FormData): Promise<ActionState> {
   return tenantAction("team.manage", async (tx, ctx) => {
     await changeMemberRole(tx, ctx, String(form.get("memberId")), String(form.get("role")) as Role);
-    return { message: "Role updated." };
+    return { message: msg("Role updated.") };
   });
 }
 
@@ -65,14 +66,14 @@ export async function memberStatusAction(form: FormData) {
 export async function createBranchAction(_: ActionState, form: FormData): Promise<ActionState> {
   return tenantAction("settings.manage", async (tx, ctx) => {
     await createBranchWithWarehouse(tx, ctx, { branchName: form.get("branchName"), warehouseName: form.get("warehouseName"), address: str(form, "address") });
-    return { message: "Branch added." };
+    return { message: msg("Branch added.") };
   });
 }
 
 export async function createWarehouseAction(_: ActionState, form: FormData): Promise<ActionState> {
   return tenantAction("settings.manage", async (tx, ctx) => {
     await createWarehouse(tx, ctx, { branchId: form.get("branchId"), name: form.get("name"), code: str(form, "code") });
-    return { message: "Warehouse added." };
+    return { message: msg("Warehouse added.") };
   });
 }
 
@@ -80,7 +81,7 @@ export async function saveProfileAction(_: ActionState, form: FormData): Promise
   const state = await runAction(async () => {
     const ctx = await requireTenantForAction();
     await updateProfile(ctx.userId, { fullName: form.get("fullName") });
-    return { message: "Profile saved." };
+    return { message: msg("Profile saved.") };
   });
   if (state.ok) refresh();
   return state;
@@ -90,9 +91,9 @@ export async function changePasswordAction(_: ActionState, form: FormData): Prom
   return runAction(async () => {
     const ctx = await requireTenantForAction();
     const next = String(form.get("newPassword") ?? "");
-    if (next !== String(form.get("confirmPassword") ?? "")) throw new ValidationError("Passwords don't match.", { confirmPassword: ["Passwords don't match."] });
+    if (next !== String(form.get("confirmPassword") ?? "")) throw new ValidationError(msg("Passwords don't match."), { confirmPassword: [msg("Passwords don't match.")] });
     await changePassword(ctx.userId, String(form.get("currentPassword") ?? ""), next, ctx.sessionId, await getRequestMeta());
-    return { message: "Password changed. Your other sessions were signed out." };
+    return { message: msg("Password changed. Your other sessions were signed out.") };
   });
 }
 

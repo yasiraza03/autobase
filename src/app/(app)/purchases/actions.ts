@@ -1,6 +1,7 @@
 "use server";
 
 import type { ActionState } from "@/server/action";
+import { getT } from "@/i18n/server";
 import { lines, str, tenantAction, tenantVoid } from "@/server/tenant-action";
 import { cancelOrder, createPurchaseOrder, createPurchaseReturn, placeOrder, receiveGoods } from "@/server/modules/purchasing/service";
 
@@ -41,7 +42,8 @@ export async function receiveAction(_: ActionState, form: FormData): Promise<Act
       notes: str(form, "notes"),
       items: lines(form).map((l) => ({ purchaseOrderItemId: l.purchaseOrderItemId, qty: l.qty || 0, ...(l.unitCost ? { unitCost: l.unitCost } : {}) })),
     });
-    return { message: `Received ${r.number}: payable ${r.payableTotal}. Stock and average cost updated.` };
+    const t = await getT();
+    return { message: t("Received {number}: payable {amount}. Stock and average cost updated.", { number: r.number, amount: r.payableTotal }) };
   });
 }
 

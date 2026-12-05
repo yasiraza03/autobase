@@ -10,12 +10,16 @@ import { isAppError } from "@/lib/errors";
 import { requireTenant } from "@/server/context";
 import { getSaleDetail } from "@/server/modules/sales/service";
 import { listPaymentMethods } from "@/server/modules/tenants/service";
+import { getT } from "@/i18n/server";
 import { createReturnAction } from "../../actions";
 
-export const metadata: Metadata = { title: "Return items" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Return items") };
+}
 
 export default async function ReturnPage({ params }: PageProps<"/sales/[id]/return">) {
   const ctx = await requireTenant("sales.return");
+  const t = await getT();
   const { id } = await params;
   const { d, methods } = await pageData(ctx, async (tx) => ({ d: await getSaleDetail(tx, ctx, id), methods: await listPaymentMethods(tx, ctx) })).catch((e) => {
     if (isAppError(e) && e.status === 404) notFound();
@@ -25,41 +29,41 @@ export default async function ReturnPage({ params }: PageProps<"/sales/[id]/retu
   const items = d.items.filter((i) => i.qty - i.returnedQty > 0);
   return (
     <div className="max-w-4xl">
-      <PageHeader title={`Return from ${d.sale.number}`} crumbs={[{ href: "/sales", label: "Sales" }, { href: `/sales/${id}`, label: d.sale.number }, { label: "Return" }]} description="Refunds use the price actually charged, including any discount and tax." />
+      <PageHeader title={t("Return from {number}", { number: d.sale.number })} crumbs={[{ href: "/sales", label: t("Sales") }, { href: `/sales/${id}`, label: d.sale.number }, { label: t("Return") }]} description={t("Refunds use the price actually charged, including any discount and tax.")} />
       <ActionForm action={createReturnAction} className="space-y-6">
         <input type="hidden" name="saleId" value={id} />
         <Card>
-          <CardHeader title="Items to return" />
+          <CardHeader title={t("Items to return")} />
           <Table>
-            <THead><tr><Th>Item</Th><Th className="text-right">Sold</Th><Th className="text-right">Already returned</Th><Th className="text-right">Paid per unit</Th><Th className="w-28">Return qty</Th><Th>Back to stock?</Th></tr></THead>
+            <THead><tr><Th>{t("Item")}</Th><Th className="text-end">{t("Sold")}</Th><Th className="text-end">{t("Already returned")}</Th><Th className="text-end">{t("Paid per unit")}</Th><Th className="w-28">{t("Return qty")}</Th><Th>{t("Back to stock?")}</Th></tr></THead>
             <TBody>
               {items.map((i, n) => (
                 <Tr key={i.id}>
                   <Td>{i.description}<div className="font-mono text-xs text-subtle">{i.sku}</div><input type="hidden" name={`items.${n}.saleItemId`} value={i.id} /></Td>
-                  <Td className="tabular text-right">{i.qty}</Td>
-                  <Td className="tabular text-right">{i.returnedQty}</Td>
-                  <Td className="text-right"><Money value={(Number(i.lineTotal) / i.qty).toFixed(2)} /></Td>
-                  <Td><input name={`items.${n}.qty`} type="number" min={0} max={i.qty - i.returnedQty} defaultValue={0} className="h-8 w-20 rounded-md border border-border bg-surface px-2 tabular" aria-label={`Return quantity for ${i.sku}`} /></Td>
-                  <Td><label className="flex items-center gap-2 text-sm"><input type="checkbox" name={`items.${n}.restock`} defaultChecked className="accent-[var(--accent)]" /> Resellable</label></Td>
+                  <Td className="tabular text-end">{i.qty}</Td>
+                  <Td className="tabular text-end">{i.returnedQty}</Td>
+                  <Td className="text-end"><Money value={(Number(i.lineTotal) / i.qty).toFixed(2)} /></Td>
+                  <Td><input name={`items.${n}.qty`} type="number" min={0} max={i.qty - i.returnedQty} defaultValue={0} className="h-8 w-20 rounded-md border border-border bg-surface px-2 tabular" aria-label={t("Return quantity for {sku}", { sku: i.sku })} /></Td>
+                  <Td><label className="flex items-center gap-2 text-sm"><input type="checkbox" name={`items.${n}.restock`} defaultChecked className="accent-[var(--accent)]" /> {t("Resellable")}</label></Td>
                 </Tr>
               ))}
             </TBody>
           </Table>
-          <p className="border-t border-border px-4 py-2 text-xs text-subtle">Untick “Resellable” for damaged goods: they're recorded as damage instead of returning to stock.</p>
+          <p className="border-t border-border px-4 py-2 text-xs text-subtle">{t("Untick “Resellable” for damaged goods: they're recorded as damage instead of returning to stock.")}</p>
         </Card>
         <Card>
           <CardBody className="grid gap-4 sm:grid-cols-3">
-            <Field label="Reason" name="reason" className="sm:col-span-3"><Input id="reason" name="reason" placeholder="e.g. Wrong part for customer's bike" required /></Field>
-            <Field label="Settle as" name="refundMode">
+            <Field label={t("Reason")} name="reason" className="sm:col-span-3"><Input id="reason" name="reason" placeholder={t("e.g. Wrong part for customer's bike")} required /></Field>
+            <Field label={t("Settle as")} name="refundMode">
               <Select id="refundMode" name="refundMode" defaultValue={d.sale.customerId ? "credit" : "cash"}>
-                <option value="cash">Refund money</option>
-                {d.sale.customerId ? <option value="credit">Credit customer account</option> : null}
+                <option value="cash">{t("Refund money")}</option>
+                {d.sale.customerId ? <option value="credit">{t("Credit customer account")}</option> : null}
               </Select>
             </Field>
-            <Field label="Refund method" name="refundMethodId" hint="For money refunds."><Select id="refundMethodId" name="refundMethodId">{methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
+            <Field label={t("Refund method")} name="refundMethodId" hint={t("For money refunds.")}><Select id="refundMethodId" name="refundMethodId">{methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
           </CardBody>
         </Card>
-        <SubmitButton pendingLabel="Recording…">Record return</SubmitButton>
+        <SubmitButton pendingLabel={t("Recording…")}>{t("Record return")}</SubmitButton>
       </ActionForm>
     </div>
   );

@@ -1,3 +1,4 @@
+import { msg } from "@/i18n/msg";
 import { ValidationError } from "./errors";
 import { applyBps, divRound, sumMinor, type Minor } from "./money";
 
@@ -26,11 +27,11 @@ export function priceLines(
 ): { lines: PricedLine[]; subtotal: Minor; discountTotal: Minor; taxTotal: Minor; total: Minor } {
   const withGross = lines.map((l) => ({ ...l, gross: l.unitPrice * BigInt(l.qty) }));
   for (const l of withGross) {
-    if (l.discount < BigInt(0) || l.discount > l.gross) throw new ValidationError(`Discount on ${l.sku} cannot exceed the line amount.`);
+    if (l.discount < BigInt(0) || l.discount > l.gross) throw new ValidationError(msg("Discount on {sku} cannot exceed the line amount.")).with({ sku: l.sku });
   }
   const netBefore = withGross.map((l) => l.gross - l.discount);
   const sumNet = sumMinor(netBefore);
-  if (orderDiscount < BigInt(0) || orderDiscount > sumNet) throw new ValidationError("Order discount cannot exceed the order amount.");
+  if (orderDiscount < BigInt(0) || orderDiscount > sumNet) throw new ValidationError(msg("Order discount cannot exceed the order amount."));
   let allocated = BigInt(0);
   const priced: PricedLine[] = withGross.map((l, i) => {
     let share = BigInt(0);

@@ -6,6 +6,8 @@ import { can } from "@/server/context";
 import { bulkChangePrices, createProduct, updateProduct } from "@/server/modules/products/service";
 import { adjustStock } from "@/server/modules/inventory/service";
 import { ForbiddenError } from "@/lib/errors";
+import { msg } from "@/i18n/msg";
+import { getT } from "@/i18n/server";
 import { and, eq } from "drizzle-orm";
 import { products } from "@/db/schema";
 
@@ -40,7 +42,7 @@ export async function createProductAction(_: ActionState, form: FormData): Promi
     const p = await createProduct(tx, ctx, productInput(form));
     const qty = Number(str(form, "openingQty") ?? 0);
     if (qty > 0) {
-      if (!can(ctx, "inventory.adjust")) throw new ForbiddenError("You can create products but not record stock.");
+      if (!can(ctx, "inventory.adjust")) throw new ForbiddenError(msg("You can create products but not record stock."));
       await adjustStock(tx, ctx, { warehouseId: form.get("openingWarehouseId"), productId: p.id, type: "opening_stock", qty, unitCost: str(form, "costPrice") ?? "0", notes: "Opening stock entered with new product" });
     }
     return { redirect: form.get("again") === "1" ? `/products/new?created=${encodeURIComponent(p.sku)}` : `/products/${p.id}?created=1` };
@@ -64,6 +66,7 @@ export async function updateProductAction(_: ActionState, form: FormData): Promi
 export async function bulkPriceAction(_: ActionState, form: FormData): Promise<ActionState> {
   return tenantAction("products.price", async (tx, ctx) => {
     const r = await bulkChangePrices(tx, ctx, { productIds: form.getAll("productIds").map(String), field: form.get("field"), mode: form.get("mode"), value: form.get("value") });
-    return { message: `Updated ${r.changed} price${r.changed === 1 ? "" : "s"}. Each change is recorded in price history.` };
+    const t = await getT();
+    return { message: r.changed === 1 ? t("Updated 1 price. Each change is recorded in price history.") : t("Updated {n} prices. Each change is recorded in price history.", { n: r.changed }) };
   });
 }

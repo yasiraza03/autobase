@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { Input, Select } from "./field";
+import { useT } from "@/i18n/client";
 
 export type FilterOption = { value: string; label: string; group?: string };
 
 /** A native <select> with a type-to-filter box above it. Works without JS (shows every option). */
-export function FilterSelect({ name, options, defaultValue, placeholder = "Type to filter…", required, id }: { name: string; options: FilterOption[]; defaultValue?: string; placeholder?: string; required?: boolean; id?: string }) {
+export function FilterSelect({ name, options, defaultValue, placeholder, required, id }: { name: string; options: FilterOption[]; defaultValue?: string; placeholder?: string; required?: boolean; id?: string }) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [value, setValue] = useState(defaultValue ?? "");
   const shown = useMemo(() => {
@@ -22,9 +24,9 @@ export function FilterSelect({ name, options, defaultValue, placeholder = "Type 
   }, [shown]);
   return (
     <div className="space-y-1.5">
-      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label={`Filter ${name}`} />
+      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder ?? t("Type to filter…")} aria-label={t("Filter the list")} />
       <Select id={id ?? name} name={name} value={value} onChange={(e) => setValue(e.target.value)} required={required}>
-        <option value="">{shown.length ? `Choose… (${shown.length} match${shown.length === 1 ? "" : "es"})` : "No matches"}</option>
+        <option value="">{shown.length ? t("Choose… ({n} matches)", { n: shown.length }) : t("No matches")}</option>
         {groups.map(([g, opts]) =>
           g ? <optgroup key={g} label={g}>{opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup> : opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>),
         )}

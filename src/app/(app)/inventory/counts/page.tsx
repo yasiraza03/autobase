@@ -8,31 +8,35 @@ import { ActionForm, SubmitButton } from "@/components/ui/form-client";
 import { Field, Input, Select } from "@/components/ui/field";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
-import { InventoryTabs } from "@/components/domain/inventory-tabs";
+import { COUNT_STATUS, InventoryTabs } from "@/components/domain/inventory-tabs";
 import { formatDateTime } from "@/lib/dates";
 import { can, requireTenant } from "@/server/context";
 import { listAccessibleWarehouses, listStockCounts } from "@/server/modules/inventory/service";
+import { getT } from "@/i18n/server";
 import { createCountAction } from "../actions";
 
-export const metadata: Metadata = { title: "Stock counts" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Stock counts") };
+}
 
 export default async function CountsPage() {
   const ctx = await requireTenant("inventory.view");
+  const t = await getT();
   const { counts, whs } = await pageData(ctx, async (tx) => ({ counts: await listStockCounts(tx, ctx), whs: await listAccessibleWarehouses(tx, ctx) }));
   return (
     <div>
-      <PageHeader title="Inventory" />
+      <PageHeader title={t("Inventory")} />
       <InventoryTabs active="counts" />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
-          {counts.length === 0 ? <EmptyState icon={ClipboardList} title="No stock counts yet" description="A count snapshots expected quantities, you enter what's on the shelf, and posting writes the differences to the ledger." /> : (
+          {counts.length === 0 ? <EmptyState icon={ClipboardList} title={t("No stock counts yet")} description={t("A count snapshots expected quantities, you enter what's on the shelf, and posting writes the differences to the ledger.")} /> : (
             <Table>
-              <THead><tr><Th>Count</Th><Th>Warehouse</Th><Th>Status</Th><Th>Started</Th><Th>Posted</Th></tr></THead>
+              <THead><tr><Th>{t("Count")}</Th><Th>{t("Warehouse")}</Th><Th>{t("Status")}</Th><Th>{t("Started")}</Th><Th>{t("Posted")}</Th></tr></THead>
               <TBody>{counts.map((c) => (
                 <Tr key={c.id}>
                   <Td><Link href={`/inventory/counts/${c.id}`} className="font-medium hover:text-accent">{c.number}</Link></Td>
                   <Td>{c.warehouseName}</Td>
-                  <Td><Badge tone={c.status === "open" ? "warning" : "success"}>{c.status}</Badge></Td>
+                  <Td><Badge tone={c.status === "open" ? "warning" : "success"}>{COUNT_STATUS[c.status] ? t(COUNT_STATUS[c.status]) : c.status}</Badge></Td>
                   <Td className="text-xs text-muted">{formatDateTime(c.createdAt, ctx.settings.timezone)}</Td>
                   <Td className="text-xs text-muted">{c.postedAt ? formatDateTime(c.postedAt, ctx.settings.timezone) : "—"}</Td>
                 </Tr>
@@ -42,12 +46,12 @@ export default async function CountsPage() {
         </Card>
         {can(ctx, "inventory.count") ? (
           <Card>
-            <CardHeader title="Start a count" description="Snapshots current balances for every active product in the warehouse." />
+            <CardHeader title={t("Start a count")} description={t("Snapshots current balances for every active product in the warehouse.")} />
             <CardBody>
               <ActionForm action={createCountAction} className="space-y-4">
-                <Field label="Warehouse" name="warehouseId"><Select id="warehouseId" name="warehouseId">{whs.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select></Field>
-                <Field label="Notes" name="notes"><Input id="notes" name="notes" placeholder="e.g. Month-end count, aisle A" /></Field>
-                <SubmitButton>Start count</SubmitButton>
+                <Field label={t("Warehouse")} name="warehouseId"><Select id="warehouseId" name="warehouseId">{whs.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select></Field>
+                <Field label={t("Notes")} name="notes"><Input id="notes" name="notes" placeholder={t("e.g. Month-end count, aisle A")} /></Field>
+                <SubmitButton>{t("Start count")}</SubmitButton>
               </ActionForm>
             </CardBody>
           </Card>

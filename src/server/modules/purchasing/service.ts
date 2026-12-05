@@ -16,6 +16,7 @@ import {
   warehouses,
 } from "@/db/schema";
 import { ConflictError, NotFoundError, ValidationError, zodFieldErrors } from "@/lib/errors";
+import { msg } from "@/i18n/msg";
 import { divRound, fromMinor, sumMinor, toMinor } from "@/lib/money";
 import { audit } from "@/server/audit";
 import { assertCan, type ServiceContext } from "@/server/authz";
@@ -27,7 +28,7 @@ const money = z
   .string()
   .trim()
   .transform((v) => v.replace(/,/g, ""))
-  .refine((v) => /^\d{1,12}(\.\d{1,2})?$/.test(v), "Enter a valid amount.");
+  .refine((v) => /^\d{1,12}(\.\d{1,2})?$/.test(v), msg("Enter a valid amount."));
 
 function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
   const r = schema.safeParse(input);
@@ -43,8 +44,8 @@ function fromMicro(v: bigint): string {
 }
 
 export const purchaseOrderSchema = z.object({
-  supplierId: z.string().uuid("Choose a supplier."),
-  warehouseId: z.string().uuid("Choose a warehouse."),
+  supplierId: z.string().uuid(msg("Choose a supplier.")),
+  warehouseId: z.string().uuid(msg("Choose a warehouse.")),
   expectedAt: z
     .union([z.literal("").transform(() => null), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)])
     .optional()
@@ -52,13 +53,13 @@ export const purchaseOrderSchema = z.object({
   notes: z.string().trim().max(500).optional(),
   status: z.enum(["draft", "ordered"]).default("ordered"),
   items: z
-    .array(z.object({ productId: z.string().uuid(), qty: z.coerce.number().int().positive("Quantity must be at least 1."), unitCost: money }))
-    .min(1, "Add at least one product."),
+    .array(z.object({ productId: z.string().uuid(), qty: z.coerce.number().int().positive(msg("Quantity must be at least 1.")), unitCost: money }))
+    .min(1, msg("Add at least one product.")),
 });
 
 async function assertSupplier(tx: Executor, ctx: ServiceContext, supplierId: string) {
   const [s] = await tx.select().from(suppliers).where(and(eq(suppliers.tenantId, ctx.tenantId), eq(suppliers.id, supplierId)));
-  if (!s) throw new NotFoundError("Supplier not found.");
+  if (!s) throw new NotFoundError(msg("Supplier not found."));
   return s;
 }
 
@@ -95,14 +96,14 @@ export async function createPurchaseOrder(tx: Tx, ctx: ServiceContext, input: un
 async function loadPO(tx: Executor, ctx: ServiceContext, id: string, lock = false) {
   const q = tx.select().from(purchaseOrders).where(and(eq(purchaseOrders.tenantId, ctx.tenantId), eq(purchaseOrders.id, id)));
   const [po] = lock ? await q.for("update") : await q;
-  if (!po) throw new NotFoundError("Purchase order not found.");
+  if (!po) throw new NotFoundError(msg("Purchase order not found."));
   return po;
 }
 
 export async function placeOrder(tx: Tx, ctx: ServiceContext, id: string) {
   assertCan(ctx, "purchases.manage");
   const po = await loadPO(tx, ctx, id, true);
-  if (po.status !== "draft") throw new ConflictError("Only draft orders can be placed.");
+  if (po.status !== "draft") throw new ConflictError(msg("Only draft orders can be placed."));
   await tx.update(purchaseOrders).set({ status: "ordered", orderedAt: new Date() }).where(eq(purchaseOrders.id, id));
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "purchase.order_placed", entityType: "purchase_order", entityId: id, summary: po.number });
 }
@@ -110,8 +111,8 @@ export async function placeOrder(tx: Tx, ctx: ServiceContext, id: string) {
 export async function cancelOrder(tx: Tx, ctx: ServiceContext, id: string) {
   assertCan(ctx, "purchases.manage");
   const po = await loadPO(tx, ctx, id, true);
-  if (po.status === "received" || po.status === "cancelled") throw new ConflictError(`Order is already ${po.status}.`);
-  if (po.status === "partially_received") throw new ConflictError("Goods were already received against this order. Return them to the supplier instead.");
+  if (po.status === "received" || po.status === "cancelled") throw new ConflictError(po.status === "received" ? msg("This order has already been received.") : msg("This order has already been cancelled."));
+  if (po.status === "partially_received") throw new ConflictError(msg("Goods were already received against this order. Return them to the supplier instead."));
   await tx.update(purchaseOrders).set({ status: "cancelled" }).where(eq(purchaseOrders.id, id));
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "purchase.order_cancelled", entityType: "purchase_order", entityId: id, summary: po.number });
 }
@@ -125,7 +126,7 @@ export const receiptSchema = z.object({
   items: z
     .array(z.object({ purchaseOrderItemId: z.string().uuid(), qty: z.coerce.number().int().min(0), unitCost: money.optional() }))
     .transform((items) => items.filter((i) => i.qty > 0))
-    .refine((items) => items.length > 0, "Enter a received quantity for at least one item."),
+    .refine((items) => items.length > 0, msg("Enter a received quantity for at least one item.")),
 });
 
 /**
@@ -137,24 +138,24 @@ export async function receiveGoods(tx: Tx, ctx: ServiceContext, input: unknown) 
   assertCan(ctx, "purchases.receive");
   const d = parse(receiptSchema, input);
   const po = await loadPO(tx, ctx, d.purchaseOrderId, true);
-  if (po.status === "draft") throw new ConflictError("Place the order before receiving goods.");
-  if (po.status === "received" || po.status === "cancelled") throw new ConflictError(`This order is ${po.status}.`);
+  if (po.status === "draft") throw new ConflictError(msg("Place the order before receiving goods."));
+  if (po.status === "received" || po.status === "cancelled") throw new ConflictError(po.status === "received" ? msg("This order has already been received.") : msg("This order has already been cancelled."));
   await getWarehouse(tx, ctx, po.warehouseId);
   const poItems = await tx.select().from(purchaseOrderItems).where(eq(purchaseOrderItems.purchaseOrderId, po.id));
   const byId = new Map(poItems.map((i) => [i.id, i]));
 
   const lines = d.items.map((ri) => {
     const item = byId.get(ri.purchaseOrderItemId);
-    if (!item) throw new NotFoundError("Order line not found.");
+    if (!item) throw new NotFoundError(msg("Order line not found."));
     const remaining = item.qtyOrdered - item.qtyReceived;
-    if (ri.qty > remaining) throw new ConflictError(`Only ${remaining} more units can be received on one of the lines.`);
+    if (ri.qty > remaining) throw new ConflictError(msg("Only {n} more units can be received on one of the lines.")).with({ n: remaining });
     const unitCost = ri.unitCost ?? item.unitCost;
     return { item, qty: ri.qty, unitCost, value: toMinor(unitCost) * BigInt(ri.qty) };
   });
   const goodsTotal = sumMinor(lines.map((l) => l.value));
   const freight = toMinor(d.freight);
   const discount = toMinor(d.discount);
-  if (discount > goodsTotal + freight) throw new ValidationError("Discount cannot exceed the receipt value.", { discount: ["Too large."] });
+  if (discount > goodsTotal + freight) throw new ValidationError(msg("Discount cannot exceed the receipt value."), { discount: [msg("Too large.")] });
   const adjust = freight - discount;
 
   const receiptId = crypto.randomUUID();
@@ -230,10 +231,10 @@ export async function receiveGoods(tx: Tx, ctx: ServiceContext, input: unknown) 
 }
 
 export const purchaseReturnSchema = z.object({
-  supplierId: z.string().uuid("Choose a supplier."),
-  warehouseId: z.string().uuid("Choose a warehouse."),
-  reason: z.string().trim().min(3, "Give a reason.").max(300),
-  items: z.array(z.object({ productId: z.string().uuid(), qty: z.coerce.number().int().positive(), unitCost: money })).min(1, "Add at least one product."),
+  supplierId: z.string().uuid(msg("Choose a supplier.")),
+  warehouseId: z.string().uuid(msg("Choose a warehouse.")),
+  reason: z.string().trim().min(3, msg("Give a reason.")).max(300),
+  items: z.array(z.object({ productId: z.string().uuid(), qty: z.coerce.number().int().positive(), unitCost: money })).min(1, msg("Add at least one product.")),
 });
 
 /** Return goods to a supplier: stock out, payable reduced. */

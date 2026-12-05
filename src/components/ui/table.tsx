@@ -9,7 +9,7 @@ export function Table({ children, className }: { children: ReactNode; className?
   );
 }
 export function THead({ children }: { children: ReactNode }) {
-  return <thead className="border-b border-border bg-surface-2/50 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-subtle">{children}</thead>;
+  return <thead className="border-b border-border bg-surface-2/50 text-start font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-subtle">{children}</thead>;
 }
 export function Th({ className, ...p }: ComponentProps<"th">) {
   return <th className={cn("px-4 py-2 font-medium whitespace-nowrap", className)} {...p} />;

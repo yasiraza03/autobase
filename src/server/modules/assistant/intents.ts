@@ -7,6 +7,8 @@
  * services with the caller's permissions.
  */
 
+import { msg } from "@/i18n/msg";
+
 export type Intent =
   | { kind: "sales_summary"; period: "today" | "yesterday" | "week" | "month" }
   | { kind: "replenishment" }
@@ -46,14 +48,15 @@ export function classify(input: string): Intent {
   return { kind: "compatibility", text: input };
 }
 
+/** Example questions. Submitted in English (what `classify` understands); translate them only for display. */
 export const ASSISTANT_EXAMPLES = [
-  "Which clutch plates fit Honda CG125?",
-  "Show compatible products for Toyota Corolla 2015",
-  "Is brake pad for Suzuki Mehran in stock?",
-  "What is my cheapest verified alternative for CD70 chain sprocket kit?",
-  "Which products have had no sales for 90 days?",
-  "Which products need replenishment?",
-  "Which supplier offered the lowest recorded purchase price for air filter?",
-  "What were today's sales?",
-  "Draft purchase orders for low stock items",
+  msg("Which clutch plates fit Honda CG125?"),
+  msg("Show compatible products for Toyota Corolla 2015"),
+  msg("Is brake pad for Suzuki Mehran in stock?"),
+  msg("What is my cheapest verified alternative for CD70 chain sprocket kit?"),
+  msg("Which products have had no sales for 90 days?"),
+  msg("Which products need replenishment?"),
+  msg("Which supplier offered the lowest recorded purchase price for air filter?"),
+  msg("What were today's sales?"),
+  msg("Draft purchase orders for low stock items"),
 ];

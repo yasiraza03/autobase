@@ -8,14 +8,15 @@ import { applyBps, fromMinor, toMinor } from "@/lib/money";
 import { normalizePartNumber } from "@/lib/text";
 import { audit } from "@/server/audit";
 import { assertCan, can, type ServiceContext } from "@/server/authz";
+import { msg } from "@/i18n/msg";
 
-const moneyField = (label: string) =>
+const moneyField = (message: string) =>
   z
     .string()
     .trim()
     .transform((v) => v.replace(/,/g, ""))
-    .refine((v) => /^\d{1,12}(\.\d{1,2})?$/.test(v), `Enter a valid ${label}.`);
-const optionalMoney = (label: string) => z.union([z.literal("").transform(() => null), moneyField(label)]).optional().nullable();
+    .refine((v) => /^\d{1,12}(\.\d{1,2})?$/.test(v), message);
+const optionalMoney = (message: string) => z.union([z.literal("").transform(() => null), moneyField(message)]).optional().nullable();
 const optionalText = (max: number) =>
   z
     .string()
@@ -33,10 +34,10 @@ export const productSchema = z.object({
   sku: z
     .string()
     .trim()
-    .min(1, "SKU is required.")
+    .min(1, msg("SKU is required."))
     .max(64)
-    .regex(/^[A-Za-z0-9._\-/]+$/, "Use letters, numbers, dot, dash, slash or underscore."),
-  name: z.string().trim().min(2, "Enter a product name.").max(200),
+    .regex(/^[A-Za-z0-9._\-/]+$/, msg("Use letters, numbers, dot, dash, slash or underscore.")),
+  name: z.string().trim().min(2, msg("Enter a product name.")).max(200),
   partId: optionalUuid,
   categoryId: optionalUuid,
   brandId: optionalUuid,
@@ -46,9 +47,9 @@ export const productSchema = z.object({
   aftermarketNumber: optionalText(64),
   barcode: optionalText(64),
   unit: z.string().trim().min(1).max(16).default("pcs"),
-  costPrice: moneyField("cost price"),
-  retailPrice: moneyField("selling price"),
-  wholesalePrice: optionalMoney("wholesale price"),
+  costPrice: moneyField(msg("Enter a valid cost price.")),
+  retailPrice: moneyField(msg("Enter a valid selling price.")),
+  wholesalePrice: optionalMoney(msg("Enter a valid wholesale price.")),
   taxPercent: z.coerce.number().min(0).max(100).default(0),
   minStock: z.coerce.number().int().min(0).max(1_000_000).default(0),
   maxStock: z.union([z.literal("").transform(() => null), z.coerce.number().int().min(0).max(1_000_000)]).optional().nullable(),
@@ -68,7 +69,7 @@ function parseProduct(input: unknown) {
   if (!r.success) throw new ValidationError(undefined, zodFieldErrors(r.error.issues));
   const d = r.data;
   if (d.maxStock !== null && d.maxStock !== undefined && d.maxStock < d.minStock) {
-    throw new ValidationError(undefined, { maxStock: ["Maximum stock must be at least the minimum."] });
+    throw new ValidationError(undefined, { maxStock: [msg("Maximum stock must be at least the minimum.")] });
   }
   return d;
 }
@@ -77,7 +78,7 @@ function parseProduct(input: unknown) {
 async function resolveBrand(tx: Tx, ctx: ServiceContext, brandId: string | null | undefined, brandName: string | null | undefined) {
   if (brandId) {
     const [b] = await tx.select({ id: partBrands.id }).from(partBrands).where(eq(partBrands.id, brandId));
-    if (!b) throw new ValidationError(undefined, { brandId: ["Brand not found."] });
+    if (!b) throw new ValidationError(undefined, { brandId: [msg("Brand not found.")] });
     return b.id;
   }
   if (!brandName) return null;
@@ -95,19 +96,19 @@ async function resolveBrand(tx: Tx, ctx: ServiceContext, brandId: string | null 
 async function assertRefs(tx: Tx, ctx: ServiceContext, d: ReturnType<typeof parseProduct>) {
   if (d.partId) {
     const [p] = await tx.select({ id: parts.id }).from(parts).where(eq(parts.id, d.partId));
-    if (!p) throw new ValidationError(undefined, { partId: ["Canonical part not found."] });
+    if (!p) throw new ValidationError(undefined, { partId: [msg("Canonical part not found.")] });
   }
   if (d.categoryId) {
     const [c] = await tx.select({ id: partCategories.id }).from(partCategories).where(eq(partCategories.id, d.categoryId));
-    if (!c) throw new ValidationError(undefined, { categoryId: ["Category not found."] });
+    if (!c) throw new ValidationError(undefined, { categoryId: [msg("Category not found.")] });
   }
   if (d.defaultSupplierId) {
     const [s] = await tx.select({ id: suppliers.id }).from(suppliers).where(and(eq(suppliers.tenantId, ctx.tenantId), eq(suppliers.id, d.defaultSupplierId)));
-    if (!s) throw new ValidationError(undefined, { defaultSupplierId: ["Supplier not found."] });
+    if (!s) throw new ValidationError(undefined, { defaultSupplierId: [msg("Supplier not found.")] });
   }
   if (d.variantOfId) {
     const [v] = await tx.select({ id: products.id }).from(products).where(and(eq(products.tenantId, ctx.tenantId), eq(products.id, d.variantOfId)));
-    if (!v) throw new ValidationError(undefined, { variantOfId: ["Parent product not found."] });
+    if (!v) throw new ValidationError(undefined, { variantOfId: [msg("Parent product not found.")] });
   }
 }
 
@@ -139,7 +140,7 @@ export async function createProduct(tx: Tx, ctx: ServiceContext, input: unknown)
   if (dups.length) {
     const first = dups[0];
     const field = first.sku.toLowerCase() === d.sku.toLowerCase() ? "sku" : first.barcode && first.barcode === d.barcode ? "barcode" : "oemNumber";
-    throw new ValidationError("A matching product already exists.", { [field]: [`Already used by ${first.sku} — ${first.name}.`] });
+    throw new ValidationError(msg("A matching product already exists."), { [field]: [msg("Already used by {sku} — {name}.")] }).with({ sku: first.sku, name: first.name });
   }
   const [p] = await tx
     .insert(products)
@@ -183,12 +184,12 @@ export async function updateProduct(tx: Tx, ctx: ServiceContext, id: string, inp
   assertCan(ctx, "products.manage");
   const d = parseProduct(input);
   const [current] = await tx.select().from(products).where(and(eq(products.tenantId, ctx.tenantId), eq(products.id, id)));
-  if (!current) throw new NotFoundError("Product not found.");
+  if (!current) throw new NotFoundError(msg("Product not found."));
   await assertRefs(tx, ctx, d);
-  if (d.variantOfId === id) throw new ValidationError(undefined, { variantOfId: ["A product cannot be a variant of itself."] });
+  if (d.variantOfId === id) throw new ValidationError(undefined, { variantOfId: [msg("A product cannot be a variant of itself.")] });
   const brandId = await resolveBrand(tx, ctx, d.brandId, d.brandName);
   const dups = await findDuplicates(tx, ctx, { ...d, brandId }, id);
-  if (dups.length) throw new ValidationError("A matching product already exists.", { sku: [`Conflicts with ${dups[0].sku} — ${dups[0].name}.`] });
+  if (dups.length) throw new ValidationError(msg("A matching product already exists."), { sku: [msg("Conflicts with {sku} — {name}.")] }).with({ sku: dups[0].sku, name: dups[0].name });
 
   const priceChanges = PRICE_FIELDS.filter((f) => {
     const before = current[f];
@@ -196,7 +197,7 @@ export async function updateProduct(tx: Tx, ctx: ServiceContext, id: string, inp
     if (before === null || after === null) return before !== after;
     return toMinor(before) !== toMinor(after);
   });
-  if (priceChanges.length && !can(ctx, "products.price")) throw new ForbiddenError("You do not have permission to change prices.");
+  if (priceChanges.length && !can(ctx, "products.price")) throw new ForbiddenError(msg("You do not have permission to change prices."));
 
   const [p] = await tx
     .update(products)
@@ -252,10 +253,10 @@ export async function updateProduct(tx: Tx, ctx: ServiceContext, id: string, inp
 }
 
 export const bulkPriceSchema = z.object({
-  productIds: z.array(z.string().uuid()).min(1, "Select at least one product.").max(1000),
+  productIds: z.array(z.string().uuid()).min(1, msg("Select at least one product.")).max(1000),
   field: z.enum(["retailPrice", "wholesalePrice", "costPrice"]),
   mode: z.enum(["percent", "set"]),
-  value: z.string().trim().regex(/^-?\d{1,9}(\.\d{1,2})?$/, "Enter a number."),
+  value: z.string().trim().regex(/^-?\d{1,9}(\.\d{1,2})?$/, msg("Enter a number.")),
 });
 
 /** Bulk price change: percent adjustment (e.g. +7.5) or set an exact price. Every change is logged. */
@@ -265,7 +266,7 @@ export async function bulkChangePrices(tx: Tx, ctx: ServiceContext, input: unkno
   if (!r.success) throw new ValidationError(undefined, zodFieldErrors(r.error.issues));
   const d = r.data;
   const rows = await tx.select().from(products).where(and(eq(products.tenantId, ctx.tenantId), inArray(products.id, d.productIds)));
-  if (rows.length !== new Set(d.productIds).size) throw new NotFoundError("One or more products were not found.");
+  if (rows.length !== new Set(d.productIds).size) throw new NotFoundError(msg("One or more products were not found."));
   let changed = 0;
   for (const p of rows) {
     const before = p[d.field];
@@ -277,7 +278,7 @@ export async function bulkChangePrices(tx: Tx, ctx: ServiceContext, input: unkno
       const bps = Math.round(Number(d.value) * 100);
       next = toMinor(before) + applyBps(toMinor(before), bps);
     }
-    if (next < BigInt(0)) throw new ValidationError(`Price for ${p.sku} would become negative.`);
+    if (next < BigInt(0)) throw new ValidationError(msg("Price for {sku} would become negative.")).with({ sku: p.sku });
     if (before !== null && toMinor(before) === next) continue;
     const nextStr = fromMinor(next);
     await tx.update(products).set({ [d.field]: nextStr }).where(eq(products.id, p.id));
@@ -365,7 +366,7 @@ export async function getProduct(tx: Executor, ctx: ServiceContext, id: string) 
     .leftJoin(partCategories, eq(partCategories.id, products.categoryId))
     .leftJoin(suppliers, eq(suppliers.id, products.defaultSupplierId))
     .where(and(eq(products.tenantId, ctx.tenantId), eq(products.id, id)));
-  if (!row) throw new NotFoundError("Product not found.");
+  if (!row) throw new NotFoundError(msg("Product not found."));
   if (!can(ctx, "products.view_cost")) row.product = { ...row.product, costPrice: "0" };
   return row;
 }
@@ -415,5 +416,5 @@ export async function listCategories(tx: Executor) {
 
 export async function assertSkuFree(tx: Executor, ctx: ServiceContext, sku: string) {
   const [p] = await tx.select({ id: products.id }).from(products).where(and(eq(products.tenantId, ctx.tenantId), sql`lower(${products.sku}) = ${sku.toLowerCase()}`));
-  if (p) throw new ConflictError(`SKU ${sku} is already in use.`);
+  if (p) throw new ConflictError(msg("SKU {sku} is already in use.")).with({ sku });
 }
