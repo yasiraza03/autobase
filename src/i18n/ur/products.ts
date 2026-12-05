@@ -268,4 +268,11 @@ export const products: Record<string, string> = {
   "Already exists: {label}": "پہلے سے موجود: {label}",
   "Product to update no longer exists.": "جس پروڈکٹ کو اپ ڈیٹ کرنا تھا وہ اب موجود نہیں۔",
   "Unexpected error": "غیر متوقع خرابی",
+
+  // Everyday wording used in the shop screens.
+  "What for": "کس چیز کا خرچ",
+  "Which prices do you use?": "آپ کون سی قیمتیں استعمال کرتے ہیں؟",
+  "We couldn't find this supplier.": "یہ سپلائر نہیں ملا۔",
+  "Item code": "سامان کا کوڈ",
+  "In stock": "اسٹاک میں",
 };

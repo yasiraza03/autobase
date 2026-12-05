@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/text";
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-xl border border-border bg-surface", className)}>{children}</section>;
+export function Card({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={cn("rounded-xl border border-border bg-surface", className)}>{children}</section>;
 }
 
 /** Panel header. `code` is an optional mono reference (e.g. "STK-02") shown before the title. */

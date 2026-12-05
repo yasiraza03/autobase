@@ -15,7 +15,7 @@ export async function PartyForm({ kind, action, values = {} }: { kind: "customer
       {v.id ? <input type="hidden" name="id" value={v.id} /> : null}
       <Field label={t("Name")} name="name" required><Input id="name" name="name" defaultValue={v.name} required autoFocus /></Field>
       <Field label={t("Mobile number")} name="phone" hint={t("For calls and WhatsApp reminders.")}><Input id="phone" name="phone" type="tel" inputMode="tel" defaultValue={v.phone ?? ""} placeholder={"03xx xxxxxxx"} /></Field>
-      {isNew ? <Field label={t("Opening balance")} name="openingBalance" hint={kind === "customer" ? t("What they already owe you.") : t("What you already owe them.")}><Input id="openingBalance" name="openingBalance" inputMode="decimal" placeholder="0" /></Field> : null}
+      {isNew ? <Field label={kind === "customer" ? t("Old udhaar") : t("Old balance")} name="openingBalance" hint={kind === "customer" ? t("What they already owe you from before.") : t("What you already owe them from before.")}><Input id="openingBalance" name="openingBalance" inputMode="decimal" placeholder="0" /></Field> : null}
       <details className="group sm:col-span-2" open={!isNew}>
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-accent [&::-webkit-details-marker]:hidden">
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" /> {t("More details (optional)")}
@@ -36,10 +36,10 @@ export async function PartyForm({ kind, action, values = {} }: { kind: "customer
         </Field>
       )}
       <Field label={t("Email")} name="email"><Input id="email" name="email" type="email" defaultValue={v.email ?? ""} /></Field>
-      <Field label={t("Credit limit")} name="creditLimit" hint={kind === "customer" ? t("Blank = no limit. 0 = no credit allowed.") : t("Credit the supplier allows you (for reference).")}><Input id="creditLimit" name="creditLimit" inputMode="decimal" defaultValue={v.creditLimit ?? ""} /></Field>
-      <Field label={t("Payment terms (days)")} name="paymentTermsDays"><Input id="paymentTermsDays" name="paymentTermsDays" type="number" min={0} max={365} defaultValue={v.paymentTermsDays ?? 0} /></Field>
+      <Field label={kind === "customer" ? t("Most udhaar allowed") : t("Udhaar they give you")} name="creditLimit" hint={kind === "customer" ? t("Leave empty for no limit. Put 0 to allow no udhaar.") : t("Only for your notes.")}><Input id="creditLimit" name="creditLimit" inputMode="decimal" defaultValue={v.creditLimit ?? ""} /></Field>
+      <Field label={t("Days to pay")} name="paymentTermsDays"><Input id="paymentTermsDays" name="paymentTermsDays" type="number" min={0} max={365} defaultValue={v.paymentTermsDays ?? 0} /></Field>
       {kind === "supplier" ? (
-        <Field label={t("Verification")} name="verificationStatus" hint={t("Mark verified once you've confirmed the supplier's identity and terms.")}>
+        <Field label={t("Verification")} name="verificationStatus" hint={t("Mark as verified once you have checked who they are and their terms.")}>
           <Select id="verificationStatus" name="verificationStatus" defaultValue={v.verificationStatus ?? "unverified"}><option value="unverified">{t("Unverified")}</option><option value="verified">{t("Verified")}</option></Select>
         </Field>
       ) : null}
@@ -61,7 +61,7 @@ export async function PaymentForm({ action, partyId, methods, label }: { action:
         <Field label={t("Amount (Rs)")} name="amount"><Input id="amount" name="amount" inputMode="decimal" required className="text-lg font-semibold" /></Field>
         <Field label={t("Paid by")} name="methodId"><Select id="methodId" name="methodId">{methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
       </div>
-      <Field label={t("Reference (optional)")} name="reference"><Input id="reference" name="reference" placeholder={t("Cheque / transaction ID")} /></Field>
+      <Field label={t("Reference (optional)")} name="reference"><Input id="reference" name="reference" placeholder={t("Cheque or transaction number")} /></Field>
       <SubmitButton size="lg" pendingLabel={t("Saving…")}>{label}</SubmitButton>
     </ActionForm>
   );

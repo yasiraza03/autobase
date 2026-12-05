@@ -7,7 +7,7 @@ import { customerBalance, supplierBalance } from "@/server/modules/finance/ledge
 import { createCustomer, createSupplier, recordCustomerPayment, recordSupplierPayment } from "@/server/modules/parties/service";
 import { createPurchaseOrder, createPurchaseReturn, receiveGoods } from "@/server/modules/purchasing/service";
 import { createReturn, createSale, createSaleIdempotent, voidSale } from "@/server/modules/sales/service";
-import { salesKpis } from "@/server/modules/reports/service";
+import { runningLow, salesKpis } from "@/server/modules/reports/service";
 import { createTestTenant, errorOf, makeProduct, setupTestDb, type TestTenant } from "../support/db";
 
 let db: Db;
@@ -43,26 +43,42 @@ describe("sales (Journey C)", () => {
   it("ignores client-supplied prices unless the user may discount", async () => {
     const p = await makeProduct(t.owner, { retailPrice: "500" }, { warehouseId: t.warehouseId, qty: 5, unitCost: "300" });
     const cashier = await t.as("cashier");
-    const msg = await errorOf(
+    await expect(
       withTenant(cashier, (tx) =>
         createSale(tx, cashier, { idempotencyKey: key(), warehouseId: t.warehouseId, items: [{ productId: p.id, qty: 1, unitPrice: "1" }], payments: [{ methodId: t.cashMethodId, amount: "1" }] }),
       ),
-    );
-    expect(msg).toMatch(/permission/);
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(await onHand(p.id)).toBe(5);
+  });
+
+  it("shows sold-out items but counts only the last 30 days of sales", async () => {
+    const recent = await makeProduct(t.owner, { retailPrice: "100", minStock: 0 }, { warehouseId: t.warehouseId, qty: 2, unitCost: "50" });
+    const older = await makeProduct(t.owner, { retailPrice: "100", minStock: 0 });
+    const neverSold = await makeProduct(t.owner, { minStock: 0 });
+    const sellOut = (id: string, qty: number) => withTenant(t.owner, (tx) => createSale(tx, t.owner, {
+      idempotencyKey: key(), warehouseId: t.warehouseId, items: [{ productId: id, qty }], payments: [{ methodId: t.cashMethodId, amount: String(qty * 100) }],
+    }));
+    await sellOut(recent.id, 2);
+    // Seed historical movement at its original time; stock history is immutable.
+    await db.insert(stockMovements).values({ tenantId: t.tenantId, warehouseId: t.warehouseId, productId: older.id, movementType: "sale", qty: -3, unitCost: "50", balanceAfter: 0, createdBy: t.owner.userId, createdAt: new Date(Date.now() - 45 * 86_400_000) });
+
+    const low = await withTenant(t.owner, (tx) => runningLow(tx, t.owner, 1000));
+    expect(low.find((p) => p.product_id === recent.id)).toMatchObject({ on_hand: 0, sold_30d: 2 });
+    expect(low.find((p) => p.product_id === older.id)).toMatchObject({ on_hand: 0, sold_30d: 0 });
+    expect(low.some((p) => p.product_id === neverSold.id)).toBe(false);
   });
 
   it("rejects partial payment for walk-ins and enforces customer credit limits", async () => {
     const p = await makeProduct(t.owner, { retailPrice: "1000" }, { warehouseId: t.warehouseId, qty: 10, unitCost: "600" });
     expect(
       await errorOf(withTenant(t.owner, (tx) => createSale(tx, t.owner, { idempotencyKey: key(), warehouseId: t.warehouseId, items: [{ productId: p.id, qty: 1 }], payments: [{ methodId: t.cashMethodId, amount: "500" }] }))),
-    ).toMatch(/Walk-in/);
+    ).toMatch(/walk-in/i);
     const c = await withTenant(t.owner, (tx) => createCustomer(tx, t.owner, { name: "Bilal Autos", customerType: "workshop", creditLimit: "1500" }));
     await withTenant(t.owner, (tx) => createSale(tx, t.owner, { idempotencyKey: key(), warehouseId: t.warehouseId, customerId: c.id, items: [{ productId: p.id, qty: 1 }], payments: [] }));
     expect(await withTenant(t.owner, (tx) => customerBalance(tx, t.tenantId, c.id))).toBe("1000.00");
     expect(
       await errorOf(withTenant(t.owner, (tx) => createSale(tx, t.owner, { idempotencyKey: key(), warehouseId: t.warehouseId, customerId: c.id, items: [{ productId: p.id, qty: 1 }], payments: [] }))),
-    ).toMatch(/Credit limit exceeded/);
+    ).toMatch(/udhaar limit/);
     // Journey E: partial payment reduces the balance through the ledger.
     await withTenant(t.owner, (tx) => recordCustomerPayment(tx, t.owner, { partyId: c.id, methodId: t.cashMethodId, amount: "400" }));
     expect(await withTenant(t.owner, (tx) => customerBalance(tx, t.tenantId, c.id))).toBe("600.00");
@@ -101,7 +117,7 @@ describe("sales (Journey C)", () => {
     expect(ret.total).toBe("1000.00");
     expect(await onHand(p.id)).toBe(8);
     expect(await withTenant(t.owner, (tx) => customerBalance(tx, t.tenantId, c.id))).toBe("1000.00");
-    expect(await errorOf(withTenant(t.owner, (tx) => voidSale(tx, t.owner, sale.id, "mistake")))).toMatch(/has returns/);
+    expect(await errorOf(withTenant(t.owner, (tx) => voidSale(tx, t.owner, sale.id, "mistake")))).toMatch(/already returned/);
 
     const { sale: s2 } = await withTenant(t.owner, (tx) =>
       createSale(tx, t.owner, { idempotencyKey: key(), warehouseId: t.warehouseId, customerId: c.id, items: [{ productId: p.id, qty: 2 }], payments: [{ methodId: t.cashMethodId, amount: "2000" }] }),

@@ -35,7 +35,7 @@ export default async function PartPage({ params, searchParams }: PageProps<"/par
   const visibleFitments = data.fitments.filter((f) => f.tenantId === null || f.tenantId === ctx.tenantId);
   return (
     <div>
-      <PageHeader
+      <PageHeader manage={`parts?id=${(await params).id}`}
         crumbs={[{ href: "/parts?view=catalog", label: t("Parts catalog") }, { label: part.name }]}
         title={<span className="flex flex-wrap items-center gap-2">{part.name}{part.isSafetyCritical ? <Badge tone="warning"><ShieldAlert className="h-3 w-3" /> {t("Safety-critical")}</Badge> : null}{data.detail.isOwn ? <Badge>{t("Your catalog")}</Badge> : <Badge tone="info">{t("Shared catalog")}</Badge>}</span>}
         description={part.categoryName ?? undefined}
@@ -49,11 +49,11 @@ export default async function PartPage({ params, searchParams }: PageProps<"/par
           <Card>
             <CardHeader title={t("Fits these vehicles")} description={t("Recorded fitments only. Status shows how far each has been checked.")} />
             {visibleFitments.length === 0 ? <p className="px-5 py-6 text-sm text-subtle">{t("No vehicle fitments recorded for this part.")}</p> : (
-              <Table>
-                <THead><tr><Th>{t("Vehicle")}</Th><Th>{t("Years")}</Th><Th>{t("Type")}</Th><Th>{t("Status")}</Th><Th className="text-end">{t("Evidence")}</Th></tr></THead>
+              <Table resource="fitments">
+                <THead><Tr><Th>{t("Vehicle")}</Th><Th>{t("Years")}</Th><Th>{t("Type")}</Th><Th>{t("Status")}</Th><Th className="text-end">{t("Evidence")}</Th></Tr></THead>
                 <TBody>
                   {visibleFitments.map((f) => (
-                    <Tr key={f.id}>
+                    <Tr key={f.id} recordId={f.id} href={`/manage/fitments?id=${f.id}`}>
                       <Td><Link href={`/parts/fitment/${f.id}`} className="hover:text-accent">{f.vehicle.label}</Link>{f.engineCode ? <div className="text-xs text-subtle">{t("Engine {code}", { code: f.engineCode })}</div> : null}{f.conditions ? <div className="text-xs text-warning">{f.conditions}</div> : null}</Td>
                       <Td className="text-xs text-muted">{f.yearFrom || f.yearTo ? `${f.yearFrom ?? "…"}–${f.yearTo ?? t("now")}` : t("All")}</Td>
                       <Td className="text-xs">{FITMENT_TYPE_LABELS[f.fitmentType] ? t(FITMENT_TYPE_LABELS[f.fitmentType]) : f.fitmentType}</Td>
@@ -69,7 +69,7 @@ export default async function PartPage({ params, searchParams }: PageProps<"/par
             <CardHeader title={t("Your products for this part")} actions={can(ctx, "products.manage") ? <ButtonLink href={`/products/new?partId=${part.id}`} size="sm">{t("New product")}</ButtonLink> : null} />
             {products.length === 0 ? <p className="px-5 py-6 text-sm text-subtle">{t("No products linked yet. Link a product to this part to show it in vehicle searches.")}</p> : (
               <Table>
-                <THead><tr><Th>{t("Product")}</Th><Th>{t("Brand")}</Th><Th className="text-end">{t("Stock")}</Th><Th className="text-end">{t("Price")}</Th></tr></THead>
+                <THead><Tr><Th>{t("Product")}</Th><Th>{t("Brand")}</Th><Th className="text-end">{t("Stock")}</Th><Th className="text-end">{t("Price")}</Th></Tr></THead>
                 <TBody>
                   {products.map((p) => (
                     <Tr key={p.id}><Td><Link href={`/products/${p.id}`} className="font-medium hover:text-accent">{p.name}</Link><div className="text-xs text-subtle">{p.sku}</div></Td><Td className="text-muted">{p.brand ?? "—"}</Td><Td className="text-end"><QtyBadge qty={Number(p.on_hand)} /></Td><Td className="text-end"><Money value={p.retail_price} /></Td></Tr>

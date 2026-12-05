@@ -55,7 +55,7 @@ export default async function TransferPage({ params }: PageProps<"/inventory/tra
       <Card>
         <CardHeader title={t("Items")} />
         <Table>
-          <THead><tr><Th>{t("Product")}</Th><Th className="text-end">{t("Qty")}</Th></tr></THead>
+          <THead><Tr><Th>{t("Product")}</Th><Th className="text-end">{t("Qty")}</Th></Tr></THead>
           <TBody>{tr.items.map((i) => <Tr key={i.id}><Td><Link href={`/products/${i.productId}`} className="hover:text-accent">{i.product.name}</Link><div className="font-mono text-xs text-subtle">{i.product.sku}</div></Td><Td className="tabular text-end">{i.qty}</Td></Tr>)}</TBody>
         </Table>
       </Card>

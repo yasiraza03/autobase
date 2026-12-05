@@ -27,8 +27,8 @@ const EXAMPLES: Example[] = [
     part: msg("Front brake pads"),
     options: [
       { name: msg("Genuine Honda"), fit: "exact", price: 8900 },
-      { name: msg("Aftermarket A"), fit: "checked", price: 4200 },
-      { name: msg("Aftermarket B"), fit: "unchecked", price: 3500 },
+      { name: msg("Other brand A"), fit: "checked", price: 4200 },
+      { name: msg("Other brand B"), fit: "unchecked", price: 3500 },
     ],
     stock: [
       { branch: msg("Main shop"), qty: 6 },
@@ -43,8 +43,8 @@ const EXAMPLES: Example[] = [
     part: msg("Engine air filter"),
     options: [
       { name: msg("Genuine Honda"), fit: "exact", price: 2600 },
-      { name: msg("Aftermarket C"), fit: "checked", price: 1150 },
-      { name: msg("Aftermarket D"), fit: "unchecked", price: 900 },
+      { name: msg("Other brand C"), fit: "checked", price: 1150 },
+      { name: msg("Other brand D"), fit: "unchecked", price: 900 },
     ],
     stock: [
       { branch: msg("Main shop"), qty: 14 },
@@ -59,8 +59,8 @@ const EXAMPLES: Example[] = [
     part: msg("Clutch plates"),
     options: [
       { name: msg("Genuine Honda"), fit: "exact", price: 2350 },
-      { name: msg("Aftermarket E"), fit: "checked", price: 950 },
-      { name: msg("Aftermarket F"), fit: "unchecked", price: 700 },
+      { name: msg("Other brand E"), fit: "checked", price: 950 },
+      { name: msg("Other brand F"), fit: "unchecked", price: 700 },
     ],
     stock: [
       { branch: msg("Main shop"), qty: 22 },
@@ -120,10 +120,10 @@ export function FitmentChain() {
           <p dir="ltr" className="text-start text-[19px] font-semibold leading-snug rtl:text-end">“{ex.says}”</p>
           <p className="mt-3 text-[13px] text-muted">{t("You type it exactly like that. English, Urdu or Roman Urdu.")}</p>
         </Step>
-        <Step n={2} title={t("Autobase understands")}>
+        <Step n={2} title={t("Autobase finds")}>
           <div className="text-[17px] font-semibold">{ex.vehicle.name}</div>
           <div className="text-[13px] text-muted">{t(ex.vehicle.meta)}</div>
-          <div className="mt-3 text-[12px] text-subtle">{t("Also known as")}</div>
+          <div className="mt-3 text-[12px] text-subtle">{t("Also called")}</div>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {ex.vehicle.aliases.map((a) => <span key={a} className="rounded-full border border-border bg-surface px-2 py-0.5 text-[12px]">{a}</span>)}
           </div>
@@ -162,7 +162,7 @@ export function FitmentChain() {
           </ul>
         </Step>
       </ol>
-      <p className="mt-6 text-[12.5px] text-subtle">{t("Example for illustration. Prices and stock are sample figures; in your shop they come from your own records.")}</p>
+      <p className="mt-6 text-[12.5px] text-subtle">{t("Sample prices and stock. In your shop, you see your own.")}</p>
     </div>
   );
 }

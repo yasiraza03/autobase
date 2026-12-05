@@ -27,7 +27,7 @@ export default async function PurchasesPage({ searchParams }: PageProps<"/purcha
   const statuses = [["", t("All")], ["open", t("Open")], ["draft", t("Drafts")], ["received", t("Received")], ["cancelled", t("Cancelled")]];
   return (
     <div>
-      <PageHeader
+      <PageHeader manage="purchases"
         title={t("Purchases")}
         description={t("Order from suppliers, receive in full or in parts, and track what you owe.")}
         actions={can(ctx, "purchases.manage") ? (
@@ -45,11 +45,11 @@ export default async function PurchasesPage({ searchParams }: PageProps<"/purcha
             {statuses.map(([v, l]) => <Link key={v} href={v ? `/purchases?status=${v}` : "/purchases"} className={status === v ? "rounded-md bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent" : "rounded-md px-2.5 py-1 text-xs font-medium text-muted hover:text-fg"}>{l}</Link>)}
           </div>
           {data.orders.rows.length === 0 ? <EmptyState icon={PackageCheck} title={t("No purchase orders")} description={t("Create a purchase order to record what you've ordered, then receive goods against it.")} /> : (
-            <Table>
-              <THead><tr><Th>{t("Order")}</Th><Th>{t("Supplier")}</Th><Th>{t("Warehouse")}</Th><Th>{t("Status")}</Th><Th className="text-end">{t("Ordered")}</Th><Th className="text-end">{t("Received value")}</Th><Th>{t("Expected")}</Th></tr></THead>
+            <Table resource="purchases">
+              <THead><Tr><Th>{t("Order")}</Th><Th>{t("Supplier")}</Th><Th>{t("Warehouse")}</Th><Th>{t("Status")}</Th><Th className="text-end">{t("Ordered")}</Th><Th className="text-end">{t("Received value")}</Th><Th>{t("Expected")}</Th></Tr></THead>
               <TBody>
                 {data.orders.rows.map((o) => (
-                  <Tr key={o.id}>
+                  <Tr key={o.id} recordId={o.id} href={`/manage/purchases?id=${o.id}`}>
                     <Td><Link href={`/purchases/${o.id}`} className="font-medium hover:text-accent">{o.number}</Link><div className="text-xs text-subtle">{formatDateTime(o.createdAt, tz)}</div></Td>
                     <Td>{o.supplierName}</Td>
                     <Td className="text-muted">{o.warehouseName}</Td>
@@ -66,9 +66,9 @@ export default async function PurchasesPage({ searchParams }: PageProps<"/purcha
       ) : (
         <Card>
           {data.returns!.length === 0 ? <EmptyState icon={Undo2} title={t("No supplier returns")} /> : (
-            <Table>
-              <THead><tr><Th>{t("Return")}</Th><Th>{t("Supplier")}</Th><Th>{t("Reason")}</Th><Th className="text-end">{t("Value")}</Th><Th>{t("Date")}</Th></tr></THead>
-              <TBody>{data.returns!.map((r) => <Tr key={r.id}><Td className="font-medium">{r.number}</Td><Td>{r.supplierName}</Td><Td>{r.reason}</Td><Td className="text-end"><Money value={r.total} /></Td><Td className="text-xs text-muted">{formatDateTime(r.createdAt, tz)}</Td></Tr>)}</TBody>
+            <Table resource="purchase-returns">
+              <THead><Tr><Th>{t("Return")}</Th><Th>{t("Supplier")}</Th><Th>{t("Reason")}</Th><Th className="text-end">{t("Value")}</Th><Th>{t("Date")}</Th></Tr></THead>
+              <TBody>{data.returns!.map((r) => <Tr key={r.id} recordId={r.id} href={`/manage/purchase-returns?id=${r.id}`}><Td className="font-medium">{r.number}</Td><Td>{r.supplierName}</Td><Td>{r.reason}</Td><Td className="text-end"><Money value={r.total} /></Td><Td className="text-xs text-muted">{formatDateTime(r.createdAt, tz)}</Td></Tr>)}</TBody>
             </Table>
           )}
         </Card>

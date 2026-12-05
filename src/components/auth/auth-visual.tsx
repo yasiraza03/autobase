@@ -27,14 +27,14 @@ export async function AuthVisual({ className }: { className?: string }) {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="font-medium">{t("Aftermarket A")}</span>
-                <span className="flex items-center gap-1 text-[12.5px] text-success"><Check className="h-3.5 w-3.5" /> {t("Checked fit")}</span>
+                <span className="flex items-center gap-1 text-[12.5px] text-success"><Check className="h-3.5 w-3.5" /> {t("Confirmed fit")}</span>
               </div>
               <div className="flex items-center justify-between gap-3 text-muted">
                 <span>{t("On your shelf")}</span>
                 <span className="tabular-nums text-fg">10</span>
               </div>
             </div>
-            <div className="mt-4 text-[11.5px] text-subtle">{t("Example with sample figures")}</div>
+            <div className="mt-4 text-[11.5px] text-subtle">{t("Example only")}</div>
           </div>
           <ul className="space-y-3">
             {perks.map((p) => (

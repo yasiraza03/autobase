@@ -6,13 +6,11 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { ActionForm, SubmitButton } from "@/components/ui/form-client";
 import { EmptyState, Money, PageHeader, Pagination } from "@/components/ui/misc";
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
 import { can, requireTenant } from "@/server/context";
 import { listProducts, type ProductListOptions } from "@/server/modules/products/service";
 import { getT } from "@/i18n/server";
-import { bulkPriceAction } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Products") };
@@ -32,7 +30,6 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   };
   const data = await pageData(ctx, (tx) => listProducts(tx, ctx, opts));
   const canCost = can(ctx, "products.view_cost");
-  const canPrice = can(ctx, "products.price");
   const qs = (patch: Record<string, string | number>) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ q: opts.q ?? "", status: opts.status ?? "", sort: opts.sort ?? "", ...patch })) if (v !== "" && v !== undefined) p.set(k, String(v));
@@ -41,7 +38,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
 
   return (
     <div>
-      <PageHeader
+      <PageHeader manage="products"
         title={t("Products")}
         description={t("Everything you sell. Stock is the live total across warehouses.")}
         actions={
@@ -70,18 +67,17 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
             action={!opts.q && can(ctx, "products.manage") ? <div className="flex gap-2"><ButtonLink href="/products/new" variant="primary">{t("Add product")}</ButtonLink><ButtonLink href="/imports?entity=products">{t("Import CSV")}</ButtonLink></div> : null}
           />
         ) : (
-          <ActionForm action={bulkPriceAction}>
-            <Table>
+          <Table resource="products">
               <THead>
-                <tr>
-                  {canPrice ? <Th className="w-8"><span className="sr-only">{t("Select")}</span></Th> : null}
+                <Tr>
+
                   <Th>{t("Product")}</Th><Th>{t("Part numbers")}</Th><Th className="text-end">{t("Retail")}</Th><Th className="text-end">{t("Wholesale")}</Th>{canCost ? <Th className="text-end">{t("Cost")}</Th> : null}<Th className="text-end">{t("On hand")}</Th>
-                </tr>
+                </Tr>
               </THead>
               <TBody>
                 {data.rows.map((p) => (
-                  <Tr key={p.id}>
-                    {canPrice ? <Td><input type="checkbox" name="productIds" value={p.id} aria-label={t("Select {sku}", { sku: p.sku })} className="h-4 w-4 accent-[var(--accent)]" /></Td> : null}
+                  <Tr key={p.id} recordId={p.id} recordLabel={p.name}>
+
                     <Td className="max-w-[340px]">
                       <Link href={`/products/${p.id}`} className="font-medium hover:text-accent">{p.name}</Link>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-subtle">
@@ -102,16 +98,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
                 ))}
               </TBody>
             </Table>
-            {canPrice ? (
-              <div className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-2/50 px-4 py-3 text-sm">
-                <span className="text-muted">{t("Change prices of selected:")}</span>
-                <Select name="field" className="w-40"><option value="retailPrice">{t("Retail price")}</option><option value="wholesalePrice">{t("Wholesale price")}</option>{canCost ? <option value="costPrice">{t("Cost price")}</option> : null}</Select>
-                <Select name="mode" className="w-40"><option value="percent">{t("By percent (±)")}</option><option value="set">{t("Set to exactly")}</option></Select>
-                <Input name="value" placeholder={t("e.g. 7.5 or -5")} className="w-32" inputMode="decimal" />
-                <SubmitButton variant="secondary" size="md" pendingLabel={t("Updating…")}>{t("Apply")}</SubmitButton>
-              </div>
-            ) : null}
-          </ActionForm>
+
         )}
         <Pagination page={data.page} pageSize={data.pageSize} total={data.total} hrefFor={(page) => qs({ page })} />
       </Card>

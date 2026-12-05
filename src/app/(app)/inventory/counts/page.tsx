@@ -30,8 +30,8 @@ export default async function CountsPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           {counts.length === 0 ? <EmptyState icon={ClipboardList} title={t("No stock counts yet")} description={t("A count snapshots expected quantities, you enter what's on the shelf, and posting writes the differences to the ledger.")} /> : (
-            <Table>
-              <THead><tr><Th>{t("Count")}</Th><Th>{t("Warehouse")}</Th><Th>{t("Status")}</Th><Th>{t("Started")}</Th><Th>{t("Posted")}</Th></tr></THead>
+            <Table resource="counts">
+              <THead><Tr><Th>{t("Count")}</Th><Th>{t("Warehouse")}</Th><Th>{t("Status")}</Th><Th>{t("Started")}</Th><Th>{t("Posted")}</Th></Tr></THead>
               <TBody>{counts.map((c) => (
                 <Tr key={c.id}>
                   <Td><Link href={`/inventory/counts/${c.id}`} className="font-medium hover:text-accent">{c.number}</Link></Td>

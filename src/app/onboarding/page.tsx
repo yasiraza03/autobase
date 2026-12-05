@@ -10,7 +10,7 @@ import { Notice } from "@/components/ui/misc";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/text";
 import { can, getTenantContextOrNull, requireUser, type TenantContext } from "@/server/context";
-import { assignableRoles, ROLE_LABELS } from "@/server/permissions";
+import { assignableRoles, ROLE_HINTS, ROLE_LABELS } from "@/server/permissions";
 import { listAllWarehouses, listPaymentMethods, listTeam, onboardingChecklist, ONBOARDING_STEPS } from "@/server/modules/tenants/service";
 import { LanguageMenu } from "@/components/shell/language-menu";
 import { getT } from "@/i18n/server";
@@ -29,7 +29,7 @@ import {
 } from "./actions";
 
 export async function generateMetadata() {
-  return { title: (await getT())("Set up your business") };
+  return { title: (await getT())("Set up your shop") };
 }
 
 type Step = (typeof ONBOARDING_STEPS)[number];
@@ -37,9 +37,9 @@ const LABELS: Record<Step, { title: string; blurb: string }> = {
   business: { title: msg("Your shop"), blurb: msg("Name and what you sell") },
   details: { title: msg("Shop details"), blurb: msg("Phone, city, address") },
   configuration: { title: msg("How you sell"), blurb: msg("Prices, stock, receipts") },
-  payments: { title: msg("Payments"), blurb: msg("Cash, bank, wallets") },
-  team: { title: msg("Your team"), blurb: msg("Invite staff (optional)") },
-  checklist: { title: msg("Ready to go"), blurb: msg("First products and sale") },
+  payments: { title: msg("Payments"), blurb: msg("Cash, bank, JazzCash") },
+  team: { title: msg("Your staff"), blurb: msg("Add staff (optional)") },
+  checklist: { title: msg("Ready to go"), blurb: msg("Your first items and sale") },
 };
 const TOTAL = ONBOARDING_STEPS.length + 2; // + create account, confirm email
 
@@ -130,7 +130,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
               );
             })}
           </ol>
-          <p className="mt-6 text-[12.5px] leading-relaxed text-subtle">{t("Your progress is saved after each step. You can stop and carry on later.")}</p>
+          <p className="mt-6 text-[12.5px] leading-relaxed text-subtle">{t("Each step is saved. You can stop now and finish later.")}</p>
         </nav>
 
         <div className="min-w-0">
@@ -172,7 +172,7 @@ async function BusinessStep() {
     { value: "wholesale", label: t("Wholesale"), icon: Warehouse, hint: t("Selling to shops and workshops") },
   ];
   return (
-    <StepShell n={3} title={t("What's your shop called?")} description={t("This creates your shop in Autobase, with you as the owner. You can change the name later.")}>
+    <StepShell n={3} title={t("What's your shop called?")} description={t("Your shop name goes on your receipts. You can change it later.")}>
       <ActionForm action={createBusinessAction} className="space-y-7">
         <Field label={t("Shop name")} name="name" required>
           <Input id="name" name="name" placeholder={t("e.g. Al-Madina Autos")} autoFocus required />
@@ -201,22 +201,22 @@ async function StepBody({ step, ctx }: { step: Step; ctx: TenantContext }) {
   const t = await getT();
   if (step === "details") {
     return (
-      <StepShell n={4} title={t("Shop details")} description={t("These appear on your receipts and statements, so customers know where to find you.")}>
+      <StepShell n={4} title={t("Shop details")} description={t("These go on your receipts, so customers know how to reach you.")}>
         <ActionForm action={saveDetailsAction} className="grid gap-4 sm:grid-cols-2">
           <Field label={t("Owner name")} name="ownerName" required><Input id="ownerName" name="ownerName" defaultValue={s.ownerName ?? ctx.user.fullName} required /></Field>
-          <Field label={t("Phone")} name="phone" required><Input id="phone" name="phone" type="tel" defaultValue={s.phone ?? ""} placeholder={"+92 300 1234567"} required /></Field>
+          <Field label={t("Mobile number")} name="phone" required><Input id="phone" name="phone" type="tel" defaultValue={s.phone ?? ""} placeholder={"+92 300 1234567"} required /></Field>
           <Field label={t("City")} name="city" required><Input id="city" name="city" defaultValue={s.city ?? ""} placeholder={t("Lahore")} required /></Field>
           <Field label={t("Country")} name="country">
             <Select id="country" name="country" defaultValue={s.country}><option value="PK">{t("Pakistan")}</option><option value="AE">{t("United Arab Emirates")}</option><option value="SA">{t("Saudi Arabia")}</option></Select>
           </Field>
           <Field label={t("Address")} name="address" className="sm:col-span-2"><Textarea id="address" name="address" defaultValue={s.address ?? ""} rows={2} /></Field>
-          <Field label={t("Currency")} name="currency" hint={t("Prices are stored in this currency.")}>
+          <Field label={t("Currency")} name="currency" hint={t("All prices will be in this currency.")}>
             <Select id="currency" name="currency" defaultValue={s.currency}><option value="PKR">{t("PKR — Pakistani rupee")}</option><option value="AED">AED</option><option value="SAR">SAR</option></Select>
           </Field>
           <Field label={t("Time zone")} name="timezone">
             <Select id="timezone" name="timezone" defaultValue={s.timezone}><option value="Asia/Karachi">{"Asia/Karachi (PKT)"}</option><option value="Asia/Dubai">{"Asia/Dubai"}</option><option value="Asia/Riyadh">{"Asia/Riyadh"}</option></Select>
           </Field>
-          <Field label={t("Shop language")} name="locale" hint={t("Used for new staff and printed receipts. Everyone can still switch between English and اردو for themselves.")}>
+          <Field label={t("Shop language")} name="locale" hint={t("For printed receipts and new staff. Each person can still pick English or اردو for themselves.")}>
             <Select id="locale" name="locale" defaultValue={s.locale}><option value="en">English</option><option value="ur">اردو</option></Select>
           </Field>
           <div className="sm:col-span-2"><SubmitButton pendingLabel={t("Saving…")}>{t("Save and continue")}</SubmitButton></div>
@@ -227,20 +227,20 @@ async function StepBody({ step, ctx }: { step: Step; ctx: TenantContext }) {
   if (step === "configuration") {
     const [wh] = (await withTenant(ctx, (tx) => listAllWarehouses(tx, ctx))).filter((w) => w.isDefault);
     return (
-      <StepShell n={5} title={t("How you sell")} description={t("A few choices about prices, stock and receipts. You can change any of this later in Settings.")}>
+      <StepShell n={5} title={t("How you sell")} description={t("A few choices for selling. Not sure? Keep what is filled in. You can change it later in Settings.")}>
         <ActionForm action={saveConfigAction} className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("Prices")} name="pricingMode" hint={t("Wholesale prices are for workshops and dealers.")}>
+          <Field label={t("Which prices do you use?")} name="pricingMode" hint={t("Wholesale prices are for workshops and dealers.")}>
             <Select id="pricingMode" name="pricingMode" defaultValue={s.pricingMode}><option value="retail">{t("Retail only")}</option><option value="wholesale">{t("Wholesale only")}</option><option value="both">{t("Retail and wholesale")}</option></Select>
           </Field>
-          <Field label={t("Name of your main stock location")} name="warehouseName" hint={t("Where your stock is kept, e.g. Main store or Godown.")} required><Input id="warehouseName" name="warehouseName" defaultValue={wh?.name ?? t("Main store")} required /></Field>
-          <Field label={t("Business hours")} name="businessHours"><Input id="businessHours" name="businessHours" defaultValue={s.businessHours ?? ""} placeholder={t("Mon–Sat 10:00–21:00")} /></Field>
-          <Field label={t("Default sales tax %")} name="defaultTaxPercent" hint={t("Leave 0 if you don't charge tax on receipts.")}>
+          <Field label={t("Store or godown name")} name="warehouseName" hint={t("Where you keep most of your stock, e.g. Main store or Godown.")} required><Input id="warehouseName" name="warehouseName" defaultValue={wh?.name ?? t("Main store")} required /></Field>
+          <Field label={t("Shop timings (optional)")} name="businessHours"><Input id="businessHours" name="businessHours" defaultValue={s.businessHours ?? ""} placeholder={t("Mon–Sat 10:00–21:00")} /></Field>
+          <Field label={t("Sales tax %")} name="defaultTaxPercent" hint={t("Leave 0 if you don't charge sales tax.")}>
             <Input id="defaultTaxPercent" name="defaultTaxPercent" type="number" min={0} max={100} step="0.01" defaultValue={(s.defaultTaxBps / 100).toString()} />
           </Field>
-          <Field label={t("Receipt header")} name="receiptHeader" className="sm:col-span-2"><Input id="receiptHeader" name="receiptHeader" defaultValue={s.receiptHeader ?? ""} placeholder={t("NTN / address line")} /></Field>
-          <Field label={t("Receipt footer")} name="receiptFooter" className="sm:col-span-2"><Input id="receiptFooter" name="receiptFooter" defaultValue={s.receiptFooter ?? ""} placeholder={t("Returns accepted within 7 days with receipt")} /></Field>
+          <Field label={t("Top line on receipts (optional)")} name="receiptHeader" className="sm:col-span-2"><Input id="receiptHeader" name="receiptHeader" defaultValue={s.receiptHeader ?? ""} placeholder={t("e.g. NTN number or address")} /></Field>
+          <Field label={t("Bottom line on receipts (optional)")} name="receiptFooter" className="sm:col-span-2"><Input id="receiptFooter" name="receiptFooter" defaultValue={s.receiptFooter ?? ""} placeholder={t("Returns accepted within 7 days with receipt")} /></Field>
           <div className="sm:col-span-2">
-            <Checkbox name="allowNegativeStock" defaultChecked={s.allowNegativeStock} label={t("Allow selling more than the stock on record")} hint={t("Off is safer: the counter won't sell more than your records say you have. Sales made offline are never lost; Settings lets you choose how they're handled.")} />
+            <Checkbox name="allowNegativeStock" defaultChecked={s.allowNegativeStock} label={t("Allow selling more than the stock shown")} hint={t("Best left off, so the app won't sell more than it shows in stock. Sales made without internet are never lost.")} />
           </div>
           <div className="sm:col-span-2"><SubmitButton pendingLabel={t("Saving…")}>{t("Save and continue")}</SubmitButton></div>
         </ActionForm>
@@ -250,7 +250,7 @@ async function StepBody({ step, ctx }: { step: Step; ctx: TenantContext }) {
   if (step === "payments") {
     const methods = await withTenant(ctx, (tx) => listPaymentMethods(tx, ctx, false));
     return (
-      <StepShell n={6} title={t("How customers pay you")} description={t("These show up at the counter and when you record customer or supplier payments. Turn off what you don't use.")}>
+      <StepShell n={6} title={t("How customers pay you")} description={t("These show up whenever you take or pay money. Turn off the ones you don't use.")}>
         <ul className="divide-y divide-border rounded-md border border-border">
           {methods.map((m) => (
             <li key={m.id} className="flex items-center justify-between px-4 py-3 text-sm">
@@ -269,7 +269,7 @@ async function StepBody({ step, ctx }: { step: Step; ctx: TenantContext }) {
           ))}
         </ul>
         <ActionForm action={addPaymentMethodAction} resetOnSuccess className="mt-5 grid items-end gap-3 sm:grid-cols-[1fr_160px_auto]">
-          <Field label={t("Add another")} name="name"><Input id="name" name="name" placeholder={t("e.g. Meezan Bank, JazzCash")} /></Field>
+          <Field label={t("Add another way to pay")} name="name"><Input id="name" name="name" placeholder={t("e.g. Meezan Bank, JazzCash")} /></Field>
           <Field label={t("Type")} name="kind">
             <Select id="kind" name="kind" defaultValue="bank">{["cash", "bank", "wallet", "card", "cheque", "other"].map((k) => <option key={k} value={k}>{t(KIND_LABELS[k])}</option>)}</Select>
           </Field>
@@ -282,7 +282,7 @@ async function StepBody({ step, ctx }: { step: Step; ctx: TenantContext }) {
   if (step === "team") {
     const team = await withTenant(ctx, (tx) => listTeam(tx, ctx));
     return (
-      <StepShell n={7} title={t("Invite your team")} description={t("Everyone gets their own login and a role. Cashiers sell, managers manage, and only you see everything. You can skip this and do it later.")}>
+      <StepShell n={7} title={t("Add your staff")} description={t("Give each worker their own login. Their role decides what they can see and do. No staff, or want to do this later? Choose Skip for now.")}>
         <ul className="mb-5 space-y-2 text-sm">
           {team.members.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3 rounded-md border border-border px-4 py-3"><span>{m.fullName} <span className="text-subtle" dir="ltr">· {m.email}</span></span><Badge tone="accent">{t(ROLE_LABELS[m.role])}</Badge></li>
@@ -298,13 +298,16 @@ async function StepBody({ step, ctx }: { step: Step; ctx: TenantContext }) {
           </Field>
           <SubmitButton variant="secondary" pendingLabel={t("Sending…")}>{t("Send invite")}</SubmitButton>
         </ActionForm>
-        <form action={finishTeamAction} className="mt-8 flex flex-wrap items-center gap-4 border-t border-border pt-6"><button type="submit" className={buttonClass("primary", "lg")}>{team.invites.length || team.members.length > 1 ? t("Continue") : t("Skip for now")}</button><span className="text-[13px] text-subtle">{t("You can invite people any time from Settings.")}</span></form>
+        <dl className="mt-4 space-y-1 text-[13px]">
+          {assignableRoles(ctx.role).map((r) => <div key={r}><dt className="inline font-medium">{t("{role}:", { role: t(ROLE_LABELS[r]) })}</dt> <dd className="inline text-muted">{t(ROLE_HINTS[r])}</dd></div>)}
+        </dl>
+        <form action={finishTeamAction} className="mt-8 flex flex-wrap items-center gap-4 border-t border-border pt-6"><button type="submit" className={buttonClass("primary", "lg")}>{team.invites.length || team.members.length > 1 ? t("Continue") : t("Skip for now")}</button><span className="text-[13px] text-subtle">{t("You can add staff later in Settings.")}</span></form>
       </StepShell>
     );
   }
   const checklist = await withTenant(ctx, (tx) => onboardingChecklist(tx, ctx));
   return (
-    <StepShell n={8} title={t("Your shop is ready")} description={t("Here's what most shops do first. Each item ticks itself off as you use Autobase.")}>
+    <StepShell n={8} title={t("Your shop is ready")} description={t("Here is what to do first. Each one gets a tick when you do it.")}>
       <ul className="space-y-2">
         {checklist.map((c) => (
           <li key={c.key} className="flex items-center gap-3 rounded-md border border-border bg-bg px-4 py-3.5 text-[15px]">
@@ -313,7 +316,7 @@ async function StepBody({ step, ctx }: { step: Step; ctx: TenantContext }) {
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-[14px] text-muted">{t("Have your products in a spreadsheet? After setup you can bring in products, customers, suppliers and opening stock from a CSV file.")}</p>
+      <p className="mt-5 text-[14px] text-muted">{t("Have your items in an Excel sheet? After setup, you can bring in items, customers, suppliers and stock from a CSV file.")}</p>
       <form action={completeOnboardingAction} className="mt-8 border-t border-border pt-6"><button type="submit" className={buttonClass("primary", "lg")}>{t("Open my shop")}</button></form>
     </StepShell>
   );

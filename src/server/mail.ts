@@ -56,6 +56,6 @@ export class MailDeliveryError extends AppError {
 
 export class MailNotConfiguredError extends AppError {
   constructor() {
-    super("INTERNAL", msg("Email sending isn't set up on this server yet, so we couldn't send the email. Please contact the person who runs this Autobase."), 503);
+    super("INTERNAL", msg("We couldn't send the email because email isn't set up yet. Please tell the person who set up Autobase for you."), 503);
   }
 }

@@ -34,7 +34,7 @@ export async function customerPaymentAction(_: ActionState, form: FormData): Pro
   return tenantAction("customers.collect", async (tx, ctx) => {
     const p = await recordCustomerPayment(tx, ctx, { partyId: form.get("partyId"), methodId: form.get("methodId"), amount: form.get("amount"), reference: str(form, "reference") ?? null, notes: str(form, "notes") ?? null });
     const t = await getT();
-    return { message: t("Payment {number} recorded.", { number: p.number }) };
+    return { message: t("Payment {number} saved.", { number: p.number }) };
   });
 }
 
@@ -62,6 +62,6 @@ export async function supplierPaymentAction(_: ActionState, form: FormData): Pro
   return tenantAction("suppliers.pay", async (tx, ctx) => {
     const p = await recordSupplierPayment(tx, ctx, { partyId: form.get("partyId"), methodId: form.get("methodId"), amount: form.get("amount"), reference: str(form, "reference") ?? null, notes: str(form, "notes") ?? null });
     const t = await getT();
-    return { message: t("Payment {number} recorded.", { number: p.number }) };
+    return { message: t("Payment {number} saved.", { number: p.number }) };
   });
 }

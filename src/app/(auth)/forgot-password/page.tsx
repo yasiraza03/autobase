@@ -16,7 +16,7 @@ export default async function ForgotPasswordPage() {
   return (
     <div>
       <AuthHeading kicker={t("It happens")} title={t("Forgot your password?")}>
-        {t("Enter the email you sign in with. If it has an account, we'll email a 6-digit code to set a new password.")}
+        {t("Enter the email you sign in with. We'll email you a 6-digit code to set a new password.")}
       </AuthHeading>
       <ActionForm action={forgotPasswordAction} className="mt-8 space-y-5">
         <Field label={t("Email")} name="email">

@@ -73,7 +73,7 @@ describe("authentication", () => {
     const [u] = await db.select().from(users).where(sql`lower(email) = 'asad@example.test'`);
     expect(u.passwordHash).toMatch(/^\$argon2id\$/);
     expect(await errorOf(login({ email: "asad@example.test", password: "correct horse battery" }, meta))).toMatch(/verify/);
-    const code = codeFromMail("asad@example.test", /verification code/);
+    const code = codeFromMail("asad@example.test", /sign-up code/);
     const wrong = code === "000000" ? "111111" : "000000";
     expect(await verifyEmailCode({ email: "asad@example.test", code: wrong }, meta)).toBeNull();
     expect(await verifyEmailCode({ email: "asad@example.test", code }, meta)).toBe(u.id);
@@ -85,12 +85,12 @@ describe("authentication", () => {
 
   it("kills a code after 5 wrong guesses and cancels old codes when a new one is sent", async () => {
     await registerUser({ fullName: "Bina", email: "bina@example.test", password: "correct horse battery", confirmPassword: "correct horse battery", acceptTerms: true }, { ...meta, ip: "203.0.113.20" });
-    const first = codeFromMail("bina@example.test", /verification code/);
+    const first = codeFromMail("bina@example.test", /sign-up code/);
     const wrong = first === "000000" ? "111111" : "000000";
     for (let i = 0; i < 5; i++) expect(await verifyEmailCode({ email: "bina@example.test", code: wrong }, { ...meta, ip: `203.0.113.${30 + i}` })).toBeNull();
     expect(await verifyEmailCode({ email: "bina@example.test", code: first }, meta)).toBeNull(); // locked out
     await resendVerification("bina@example.test", meta);
-    const second = codeFromMail("bina@example.test", /verification code/);
+    const second = codeFromMail("bina@example.test", /sign-up code/);
     if (second !== first) expect(await verifyEmailCode({ email: "bina@example.test", code: first }, meta)).toBeNull();
     expect(await verifyEmailCode({ email: "bina@example.test", code: second }, meta)).not.toBeNull();
   });
@@ -101,7 +101,7 @@ describe("authentication", () => {
     await requestPasswordReset("nobody@example.test", meta);
     const after = sentMail();
     expect(after.length).toBe(before + 1); // notice to the real owner only
-    expect(after.some((m) => /already exists/.test(m.body))).toBe(true);
+    expect(after.some((m) => /account already exists/i.test(m.body))).toBe(true);
     expect(await errorOf(login({ email: "nobody@example.test", password: "whatever-123" }, { ...meta, ip: "203.0.113.10" }))).toMatch(/Incorrect email or password/);
   });
 

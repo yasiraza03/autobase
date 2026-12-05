@@ -43,7 +43,7 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
   for (const f of r?.compatibility ?? []) byPart.set(f.partId, [...(byPart.get(f.partId) ?? []), f]);
   return (
     <div>
-      <PageHeader
+      <PageHeader manage="parts"
         title={t("Parts intelligence")}
         description={t("Search by vehicle and part name, OEM or aftermarket number, or local name (English, Urdu, Roman Urdu).")}
         actions={
@@ -67,8 +67,8 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
             <button className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2">{t("Filter")}</button>
           </form>
           {data.catalog.length === 0 ? <EmptyState icon={Wrench} title={t("No parts found")} description={t("Canonical parts group the products you sell, their numbers and the vehicles they fit.")} /> : (
-            <Table>
-              <THead><tr><Th>{t("Part")}</Th><Th>{t("Category")}</Th><Th className="text-end">{t("Numbers")}</Th><Th className="text-end">{t("Vehicle fitments")}</Th><Th className="text-end">{t("Your products")}</Th></tr></THead>
+            <Table resource="parts">
+              <THead><Tr><Th>{t("Part")}</Th><Th>{t("Category")}</Th><Th className="text-end">{t("Numbers")}</Th><Th className="text-end">{t("Vehicle fitments")}</Th><Th className="text-end">{t("Your products")}</Th></Tr></THead>
               <TBody>
                 {data.catalog.map((p) => (
                   <Tr key={p.id}>
@@ -117,10 +117,10 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
                 <Card>
                   <CardHeader title={t("Part number matches")} />
                   <Table>
-                    <THead><tr><Th>{t("Number")}</Th><Th>{t("Type")}</Th><Th>{t("Brand")}</Th><Th>{t("Part")}</Th></tr></THead>
+                    <THead><Tr><Th>{t("Number")}</Th><Th>{t("Type")}</Th><Th>{t("Brand")}</Th><Th>{t("Part")}</Th></Tr></THead>
                     <TBody>
                       {r.identifiers.map((i) => (
-                        <Tr key={i.identifier_id}>
+                        <Tr key={i.identifier_id} recordId={i.identifier_id} href={`/manage/part-identifiers?id=${i.identifier_id}`}>
                           <Td className="font-mono text-sm">{i.number}{i.exact ? <Badge tone="success" className="ms-2">{t("Exact")}</Badge> : null}</Td>
                           <Td className="uppercase text-xs text-muted">{i.kind}</Td>
                           <Td className="text-muted">{i.brand ?? "—"}</Td>
@@ -165,12 +165,12 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
                                 <table className="w-full text-sm">
                                   <tbody>
                                     {products.map((p) => (
-                                      <tr key={p.id} className="border-b border-border last:border-0">
+                                      <Tr key={p.id} className="border-b border-border last:border-0">
                                         <td className="px-3 py-2"><Link href={`/products/${p.id}`} className="font-medium hover:text-accent">{p.name}</Link><div className="text-xs text-subtle">{p.sku}{p.brand ? ` · ${p.brand}` : ""} · {p.grade}</div></td>
                                         <td className="px-3 py-2"><TierBadge tier={p.tier} /></td>
                                         <td className="px-3 py-2 text-end"><QtyBadge qty={p.onHand} /></td>
                                         <td className="px-3 py-2 text-end"><Money value={p.retailPrice} />{p.costPrice ? <div className="text-xs text-subtle">{t("cost")} <Money value={p.costPrice} muted /></div> : null}</td>
-                                      </tr>
+                                      </Tr>
                                     ))}
                                   </tbody>
                                 </table>
@@ -212,7 +212,7 @@ export default async function PartsPage({ searchParams }: PageProps<"/parts">) {
                 <Card>
                   <CardHeader title={t("Your products")} />
                   <Table>
-                    <THead><tr><Th>{t("Product")}</Th><Th>{t("OEM / barcode")}</Th><Th className="text-end">{t("Stock")}</Th><Th className="text-end">{t("Price")}</Th></tr></THead>
+                    <THead><Tr><Th>{t("Product")}</Th><Th>{t("OEM / barcode")}</Th><Th className="text-end">{t("Stock")}</Th><Th className="text-end">{t("Price")}</Th></Tr></THead>
                     <TBody>
                       {r.products.map((p) => (
                         <Tr key={p.id}>

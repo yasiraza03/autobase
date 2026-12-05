@@ -19,8 +19,8 @@ import { msg } from "@/i18n/msg";
 export type Callout = { id: string; title: string; meta: string; signal?: boolean; at: number };
 
 export const CALLOUTS: Callout[] = [
-  { id: "pads", title: msg("Brake pads"), meta: msg("Fits your 2001 Civic · verified"), signal: true, at: 0.1 },
-  { id: "disc", title: msg("Brake disc"), meta: msg("Genuine or aftermarket"), at: 0.3 },
+  { id: "pads", title: msg("Brake pads"), meta: msg("Fits your 2001 Civic · confirmed"), signal: true, at: 0.1 },
+  { id: "disc", title: msg("Brake disc"), meta: msg("Genuine or other brands"), at: 0.3 },
   { id: "caliper", title: msg("Caliper"), meta: msg("In stock · main shop"), at: 0.42 },
   { id: "hub", title: msg("Wheel hub"), meta: msg("4 studs"), at: 0.55 },
   { id: "nuts", title: msg("Wheel nuts"), meta: msg("Set of 4"), at: 0.66 },

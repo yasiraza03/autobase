@@ -7,6 +7,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { cn } from "@/lib/text";
 import { LogoMark } from "@/components/brand/logo";
 import { useT } from "@/i18n/client";
+import { Dialog } from "@/components/ui/dialog";
 import { bottomTabs, visibleNav } from "./nav";
 
 function isActive(pathname: string, href: string) {
@@ -31,7 +32,7 @@ export function Sidebar({ permissions, initialCollapsed, tenantName }: { permiss
           <LogoMark className="h-7 w-7 shrink-0" />
           {!collapsed ? (
             <span className="min-w-0 leading-tight">
-              <span className="label-tech block text-[9.5px]">{t("Workspace")}</span>
+              <span className="label-tech block text-[9.5px]">{t("Shop")}</span>
               <span className="block truncate text-[13.5px] font-semibold tracking-[-0.01em]">{tenantName}</span>
             </span>
           ) : null}
@@ -68,8 +69,8 @@ export function Sidebar({ permissions, initialCollapsed, tenantName }: { permiss
           </div>
         ))}
       </nav>
-      <button onClick={toggle} className="flex h-11 items-center justify-center gap-2 border-t border-border font-mono text-[10.5px] uppercase tracking-[0.08em] text-subtle hover:text-fg" aria-label={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}>
-        {collapsed ? <PanelLeftOpen className="h-4 w-4 rtl:-scale-x-100" /> : <><PanelLeftClose className="h-4 w-4 rtl:-scale-x-100" /> {t("Collapse")}</>}
+      <button onClick={toggle} className="flex h-11 items-center justify-center gap-2 border-t border-border font-mono text-[10.5px] uppercase tracking-[0.08em] text-subtle hover:text-fg" aria-label={collapsed ? t("Show full menu") : t("Make menu smaller")}>
+        {collapsed ? <PanelLeftOpen className="h-4 w-4 rtl:-scale-x-100" /> : <><PanelLeftClose className="h-4 w-4 rtl:-scale-x-100" /> {t("Smaller menu")}</>}
       </button>
     </aside>
   );
@@ -81,8 +82,7 @@ function MenuSheet({ permissions, onClose }: { permissions: string[]; onClose: (
   const pathname = usePathname();
   const sections = visibleNav(permissions);
   return (
-    <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t("Menu")}>
-      <div className="absolute inset-0 bg-ink/40" onClick={onClose} />
+    <Dialog label={t("Menu")} onClose={onClose} className="lg:hidden">
       <nav className="absolute inset-y-0 start-0 flex w-[min(20rem,86vw)] flex-col bg-surface shadow-pop">
         <div className="flex h-14 items-center justify-between border-b border-border px-4">
           <span className="text-base font-semibold">{t("Menu")}</span>
@@ -93,7 +93,7 @@ function MenuSheet({ permissions, onClose }: { permissions: string[]; onClose: (
             <div key={i} className="mb-4">
               {s.label ? <p className="px-3 pb-1 text-[13px] font-medium text-subtle">{t(s.label)}</p> : null}
               {s.items.map((item) => (
-                <Link key={item.href} href={item.href} onClick={onClose} className={cn("relative flex h-12 items-center gap-3 rounded-sm px-3 text-[16px]", isActive(pathname, item.href) ? "bg-surface-2 font-semibold text-fg before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:bg-signal" : "text-fg hover:bg-surface-2")}>
+                <Link key={item.href} href={item.href} onClick={onClose} aria-current={isActive(pathname, item.href) ? "page" : undefined} className={cn("relative flex h-12 items-center gap-3 rounded-sm px-3 text-[16px]", isActive(pathname, item.href) ? "bg-surface-2 font-semibold text-fg before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:bg-signal" : "text-fg hover:bg-surface-2")}>
                   <item.icon className="h-5 w-5 shrink-0 text-muted" /> {t(item.label)}
                 </Link>
               ))}
@@ -101,7 +101,7 @@ function MenuSheet({ permissions, onClose }: { permissions: string[]; onClose: (
           ))}
         </div>
       </nav>
-    </div>
+    </Dialog>
   );
 }
 
@@ -134,7 +134,7 @@ export function BottomNav({ permissions }: { permissions: string[] }) {
             );
           })}
           <li className="flex-1">
-            <button onClick={() => setOpen(true)} className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[12px] font-medium text-muted" aria-haspopup="dialog">
+            <button onClick={(e) => { e.currentTarget.focus({ preventScroll: true }); setOpen(true); }} className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[12px] font-medium text-muted" aria-haspopup="dialog" aria-expanded={open}>
               <span className="flex h-8 w-12 items-center justify-center rounded-full"><Menu className="h-5 w-5" /></span>
               {t("More")}
             </button>

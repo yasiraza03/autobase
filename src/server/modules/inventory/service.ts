@@ -257,16 +257,19 @@ export async function createTransfer(tx: Tx, ctx: ServiceContext, input: unknown
   return transfer;
 }
 
-async function loadTransfer(tx: Executor, ctx: ServiceContext, id: string) {
-  const [t] = await tx.select().from(stockTransfers).where(and(eq(stockTransfers.tenantId, ctx.tenantId), eq(stockTransfers.id, id)));
+async function loadTransfer(tx: Executor, ctx: ServiceContext, id: string, lock = false) {
+  const query = tx.select().from(stockTransfers).where(and(eq(stockTransfers.tenantId, ctx.tenantId), eq(stockTransfers.id, id)));
+  const [t] = lock ? await query.for("update") : await query;
   if (!t) throw new NotFoundError(msg("Transfer not found."));
+  await getWarehouse(tx, ctx, t.fromWarehouseId);
+  await getWarehouse(tx, ctx, t.toWarehouseId);
   const items = await tx.select().from(stockTransferItems).where(eq(stockTransferItems.transferId, id));
   return { ...t, items };
 }
 
 export async function receiveTransfer(tx: Tx, ctx: ServiceContext, id: string) {
   assertCan(ctx, "inventory.transfer");
-  const t = await loadTransfer(tx, ctx, id);
+  const t = await loadTransfer(tx, ctx, id, true);
   if (t.status !== "in_transit") throw new ConflictError(t.status === "received" ? msg("Transfer {number} is already received.") : msg("Transfer {number} is already cancelled.")).with({ number: t.number });
   await getWarehouse(tx, ctx, t.toWarehouseId);
   for (const item of t.items) {
@@ -286,7 +289,7 @@ export async function receiveTransfer(tx: Tx, ctx: ServiceContext, id: string) {
 
 export async function cancelTransfer(tx: Tx, ctx: ServiceContext, id: string) {
   assertCan(ctx, "inventory.transfer");
-  const t = await loadTransfer(tx, ctx, id);
+  const t = await loadTransfer(tx, ctx, id, true);
   if (t.status !== "in_transit") throw new ConflictError(msg("Only in-transit transfers can be cancelled."));
   for (const item of t.items) {
     await applyMovement(tx, ctx, {
@@ -318,7 +321,7 @@ export async function listTransfers(tx: Executor, ctx: ServiceContext) {
       unitCount: sql<number>`(select coalesce(sum(qty),0)::int from stock_transfer_items i where i.transfer_id = ${stockTransfers.id})`,
     })
     .from(stockTransfers)
-    .where(eq(stockTransfers.tenantId, ctx.tenantId))
+    .where(and(eq(stockTransfers.tenantId, ctx.tenantId), ctx.allowedBranchIds ? sql`${stockTransfers.fromWarehouseId} in (select id from warehouses where tenant_id = ${ctx.tenantId} and branch_id = any(${ctx.allowedBranchIds}::uuid[])) and ${stockTransfers.toWarehouseId} in (select id from warehouses where tenant_id = ${ctx.tenantId} and branch_id = any(${ctx.allowedBranchIds}::uuid[]))` : undefined))
     .orderBy(desc(stockTransfers.createdAt))
     .limit(200);
   return rows;
@@ -351,8 +354,9 @@ export async function createStockCount(tx: Tx, ctx: ServiceContext, warehouseId:
 
 export async function recordCountedQuantities(tx: Tx, ctx: ServiceContext, countId: string, counted: Record<string, number | null>) {
   assertCan(ctx, "inventory.count");
-  const [count] = await tx.select().from(stockCounts).where(and(eq(stockCounts.tenantId, ctx.tenantId), eq(stockCounts.id, countId)));
+  const [count] = await tx.select().from(stockCounts).where(and(eq(stockCounts.tenantId, ctx.tenantId), eq(stockCounts.id, countId))).for("update");
   if (!count) throw new NotFoundError(msg("Stock count not found."));
+  await getWarehouse(tx, ctx, count.warehouseId);
   if (count.status !== "open") throw new ConflictError(msg("This count has already been posted."));
   for (const [itemId, qty] of Object.entries(counted)) {
     if (qty !== null && (!Number.isInteger(qty) || qty < 0)) throw new ValidationError(msg("Counted quantities must be whole numbers ≥ 0."));
@@ -366,8 +370,9 @@ export async function recordCountedQuantities(tx: Tx, ctx: ServiceContext, count
 /** Post a count: create count_correction movements for differences against current on-hand. */
 export async function postStockCount(tx: Tx, ctx: ServiceContext, countId: string) {
   assertCan(ctx, "inventory.count");
-  const [count] = await tx.select().from(stockCounts).where(and(eq(stockCounts.tenantId, ctx.tenantId), eq(stockCounts.id, countId)));
+  const [count] = await tx.select().from(stockCounts).where(and(eq(stockCounts.tenantId, ctx.tenantId), eq(stockCounts.id, countId))).for("update");
   if (!count) throw new NotFoundError(msg("Stock count not found."));
+  await getWarehouse(tx, ctx, count.warehouseId);
   if (count.status !== "open") throw new ConflictError(msg("This count has already been posted."));
   const items = await tx.select().from(stockCountItems).where(eq(stockCountItems.countId, countId));
   let corrections = 0;
@@ -376,7 +381,7 @@ export async function postStockCount(tx: Tx, ctx: ServiceContext, countId: strin
     const [bal] = await tx
       .select({ qty: inventoryBalances.qtyOnHand })
       .from(inventoryBalances)
-      .where(and(eq(inventoryBalances.warehouseId, count.warehouseId), eq(inventoryBalances.productId, item.productId)));
+      .where(and(eq(inventoryBalances.warehouseId, count.warehouseId), eq(inventoryBalances.productId, item.productId))).for("update");
     const current = bal?.qty ?? 0;
     const delta = item.countedQty - current;
     if (delta === 0) continue;
@@ -475,6 +480,7 @@ export async function listMovements(
   const pageSize = opts.pageSize ?? 50;
   const page = Math.max(1, opts.page ?? 1);
   const conds: (SQL | undefined)[] = [eq(stockMovements.tenantId, ctx.tenantId)];
+  if (ctx.allowedBranchIds) conds.push(ctx.allowedBranchIds.length ? inArray(warehouses.branchId, ctx.allowedBranchIds) : sql`false`);
   if (opts.productId) conds.push(eq(stockMovements.productId, opts.productId));
   if (opts.warehouseId) conds.push(eq(stockMovements.warehouseId, opts.warehouseId));
   if (opts.type) conds.push(sql`${stockMovements.movementType} = ${opts.type}`);

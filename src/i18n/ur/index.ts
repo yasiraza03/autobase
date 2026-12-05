@@ -20,6 +20,7 @@ import { notifications } from "./notifications";
 import { settings } from "./settings";
 import { system } from "./system";
 import { easy } from "./easy";
+import { manage } from "./manage";
 
 /** English source text → Urdu. Merged from per-area files. */
 export const UR: Record<string, string> = {
@@ -46,4 +47,5 @@ export const UR: Record<string, string> = {
   ...system,
   // Last, so the everyday wording wins over older entries for the same text.
   ...easy,
+  ...manage,
 };

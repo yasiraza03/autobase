@@ -14,13 +14,13 @@ async function deliverInvite(state: ActionState, out: Pending, resent = false): 
   try {
     await sendInviteEmail(out.mail, out.token, await getLocale());
     const email = out.mail.to;
-    return { ...state, message: resent ? t("Sent again. The earlier link no longer works.") : t("Invitation sent to {email}. It expires in 7 days.", { email }) };
+    return { ...state, message: resent ? t("Invitation sent again. The old link won't work now.") : t("Invitation sent to {email}. The link works for 7 days.", { email }) };
   } catch (err) {
     const why =
       err instanceof MailNotConfiguredError
-        ? t("Email sending isn't set up on this server yet.")
+        ? t("Email isn't set up yet.")
         : t("The email couldn't be sent just now.");
-    return { ok: false, at: Date.now(), message: t("{why} The invitation is saved: use Resend under Pending invitations to try again.", { why }) };
+    return { ok: false, at: Date.now(), message: t("{why} The invitation is saved. You can send it again later from Settings, on the Team page.", { why }) };
   }
 }
 

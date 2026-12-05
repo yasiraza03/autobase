@@ -11,7 +11,7 @@ import { isAppError, UnauthenticatedError, ValidationError } from "@/lib/errors"
 import { getLocale } from "@/i18n/server";
 import { msg } from "@/i18n/msg";
 
-const WRONG_CODE = msg("That code is wrong or has expired. Check the latest email, or send a new code.");
+const WRONG_CODE = msg("That code is wrong or too old. Use the code in your newest email, or send a new one.");
 const q = (email: string) => encodeURIComponent(email);
 
 export async function loginAction(_: ActionState, form: FormData): Promise<ActionState> {
@@ -80,7 +80,7 @@ export async function verifyCodeAction(_: ActionState, form: FormData): Promise<
 export async function resendVerificationAction(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     await resendVerification(String(form.get("email") ?? ""), { ...(await getRequestMeta()), locale: await getLocale() });
-    return { message: msg("If that email still needs confirming, a new code is on its way. It works for 10 minutes.") };
+    return { message: msg("If this email still needs a code, we've sent a new one. It works for 10 minutes.") };
   });
 }
 
@@ -96,7 +96,7 @@ export async function forgotPasswordAction(_: ActionState, form: FormData): Prom
 export async function resendResetCodeAction(_: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     await requestPasswordReset(String(form.get("email") ?? ""), { ...(await getRequestMeta()), locale: await getLocale() });
-    return { message: msg("If an account exists for that email, a new code is on its way. It works for 10 minutes.") };
+    return { message: msg("If this email has an account, we've sent a new code. It works for 10 minutes.") };
   });
 }
 

@@ -122,7 +122,7 @@ export type SubmitOutcome =
  */
 export async function submitSale(sale: Omit<QueuedSale, "status" | "attempts" | "createdAt" | "offline">): Promise<SubmitOutcome> {
   const row = await enqueueSale(sale);
-  if (row.offline) return { kind: "queued", reason: "You're offline." };
+  if (row.offline) return { kind: "queued", reason: "No internet." };
   try {
     const res = await fetch("/api/v1/sales", {
       method: "POST",
@@ -136,13 +136,13 @@ export async function submitSale(sale: Omit<QueuedSale, "status" | "attempts" | 
     }
     if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
       await removeQueuedSale(row.idempotencyKey);
-      return { kind: "rejected", message: json?.error?.message ?? "The server refused this sale.", fieldErrors: json?.error?.fieldErrors };
+      return { kind: "rejected", message: json?.error?.message ?? "This sale could not be saved.", fieldErrors: json?.error?.fieldErrors };
     }
-    await update(row.idempotencyKey, { offline: true, attempts: 1, lastError: json?.error?.message ?? "Server unavailable" });
-    return { kind: "queued", reason: "The server is unavailable." };
+    await update(row.idempotencyKey, { offline: true, attempts: 1, lastError: json?.error?.message ?? "Autobase can't be reached right now." });
+    return { kind: "queued", reason: "Autobase can't be reached right now." };
   } catch {
-    await update(row.idempotencyKey, { offline: true, attempts: 1, lastError: "Network unavailable" });
-    return { kind: "queued", reason: "The connection dropped." };
+    await update(row.idempotencyKey, { offline: true, attempts: 1, lastError: "No internet." });
+    return { kind: "queued", reason: "The internet connection broke." };
   }
 }
 
@@ -212,14 +212,14 @@ export function syncQueue(tenantId: string): Promise<SyncOutcome> {
           synced++;
         } else if (res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 408 && res.status !== 429) {
           // The server understood and refused it: keep it for review, don't retry blindly.
-          await update(row.idempotencyKey, { status: "failed", lastError: json?.error?.message ?? "The server refused this sale." });
+          await update(row.idempotencyKey, { status: "failed", lastError: json?.error?.message ?? "This sale could not be saved." });
           failed++;
         } else {
-          await update(row.idempotencyKey, { status: "pending", lastError: json?.error?.message ?? "Server unavailable" });
+          await update(row.idempotencyKey, { status: "pending", lastError: json?.error?.message ?? "Autobase can't be reached right now." });
           if (res.status === 401) break; // signed out: stop until the user signs in again
         }
       } catch {
-        await update(row.idempotencyKey, { status: "pending", lastError: "Network unavailable" });
+        await update(row.idempotencyKey, { status: "pending", lastError: "No internet." });
         break;
       }
     }

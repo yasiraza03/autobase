@@ -6,4 +6,9 @@ export const notifications: Record<string, string> = {
   "Unread": "بغیر پڑھی",
   "You're all caught up": "آپ نے سب دیکھ لیا ہے",
   "No notifications yet": "ابھی کوئی اطلاع نہیں",
+
+  // Everyday wording used in the shop screens.
+  "Things that need your attention, like stock problems and parts reported as not fitting.": "وہ باتیں جن پر آپ کی توجہ چاہیے، جیسے اسٹاک میں فرق یا پرزہ فٹ نہ آنے کی شکایت۔",
+  "Mark all as read": "سب کو پڑھا ہوا کریں",
+  "Nothing new": "کوئی نئی بات نہیں",
 };

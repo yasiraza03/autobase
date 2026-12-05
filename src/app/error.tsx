@@ -16,12 +16,12 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
       <LogoMark className="h-10 w-10" />
       <div>
         <h1 className="text-xl font-semibold tracking-tight">{t("Something went wrong")}</h1>
-        <p className="mt-2 max-w-sm text-sm text-muted">{t("Nothing you entered was lost on our side. If you were saving something, check whether it went through before trying again.")}</p>
-        {digest ? <p className="mt-2 font-mono text-xs text-subtle">{t("Reference: {ref}", { ref: digest })}</p> : null}
+        <p className="mt-2 max-w-sm text-sm text-muted">{t("Please try again. If you were saving something, first check whether it saved.")}</p>
+        {digest ? <p className="mt-2 font-mono text-xs text-subtle">{t("Error code: {ref}", { ref: digest })}</p> : null}
       </div>
       <div className="flex gap-2">
         <button onClick={() => retry()} className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-ink-fg">{t("Try again")}</button>
-        <Link href="/dashboard" className="rounded-lg border border-border px-4 py-2 text-sm font-medium">{t("Overview")}</Link>
+        <Link href="/dashboard" className="rounded-lg border border-border px-4 py-2 text-sm font-medium">{t("Home")}</Link>
       </div>
     </main>
   );

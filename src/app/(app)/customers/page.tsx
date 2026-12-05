@@ -1,3 +1,5 @@
+import { SelectionArea } from "@/components/manage/selection";
+import { RowSelection } from "@/components/manage/table-interactions";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, Search, UserPlus, Users } from "lucide-react";
@@ -33,7 +35,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
   const canManage = can(ctx, "customers.manage");
   return (
     <div>
-      <PageHeader
+      <PageHeader manage="customers"
         title={t("Customers & credit")}
         description={t("Everyone you sell to, and who owes you how much.")}
         actions={
@@ -66,13 +68,13 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
         {data.rows.length === 0 ? (
           <EmptyState icon={Users} title={withBalance ? t("Nobody owes you money right now.") : t("No customers found")} description={withBalance ? undefined : t("Add the people you sell to on credit, so you always know who owes what.")} action={canManage && !withBalance ? <ButtonLink href="/customers?new=1" variant="primary"><UserPlus className="h-4 w-4" /> {t("Add customer")}</ButtonLink> : null} />
         ) : (
-          <ul className="divide-y divide-border">
+          <SelectionArea resource="customers"><ul className="divide-y divide-border">
             {data.rows.map((c) => {
               const owes = Number(c.balance) > 0;
               const over = c.credit_limit !== null && Number(c.balance) > Number(c.credit_limit);
               return (
                 <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
-                  <Link href={`/customers/${c.id}`} className="min-w-0 flex-1 basis-48">
+                  <RowSelection id={c.id} label={c.name} /><Link href={`/customers/${c.id}`} className="min-w-0 flex-1 basis-48">
                     <span className="block truncate text-[16px] font-medium hover:text-accent">{c.name}</span>
                     <span className="block text-[13px] text-subtle">
                       {[c.phone ? <bdi key="p" dir="ltr">{c.phone}</bdi> : null, CUSTOMER_TYPES[c.customer_type] ? t(CUSTOMER_TYPES[c.customer_type]) : c.customer_type, c.last_sale_at ? t("last bought {date}", { date: formatDate(c.last_sale_at, ctx.settings.timezone) }) : null].filter(Boolean).reduce<React.ReactNode[]>((acc, x, i) => (i ? [...acc, " · ", x] : [x]), [])}
@@ -86,7 +88,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
                 </li>
               );
             })}
-          </ul>
+          </ul></SelectionArea>
         )}
         {data.page > 1 || data.hasMore ? (
           <div className="flex justify-between border-t border-border p-3 text-sm">

@@ -43,7 +43,7 @@ export class AppError extends Error {
 }
 
 export class ValidationError extends AppError {
-  constructor(message: string = msg("Some fields need attention."), fieldErrors?: Record<string, string[]>) {
+  constructor(message: string = msg("Please check what you entered and try again."), fieldErrors?: Record<string, string[]>) {
     super("VALIDATION", message, 422, fieldErrors);
   }
 }
@@ -53,12 +53,12 @@ export class UnauthenticatedError extends AppError {
   }
 }
 export class ForbiddenError extends AppError {
-  constructor(message: string = msg("You do not have permission to do that.")) {
+  constructor(message: string = msg("You don't have permission to do this. Ask the shop owner if you need it.")) {
     super("FORBIDDEN", message, 403);
   }
 }
 export class NotFoundError extends AppError {
-  constructor(message: string = msg("Not found.")) {
+  constructor(message: string = msg("We couldn't find that. It may have been removed.")) {
     super("NOT_FOUND", message, 404);
   }
 }
@@ -68,7 +68,7 @@ export class ConflictError extends AppError {
   }
 }
 export class RateLimitedError extends AppError {
-  constructor(message: string = msg("Too many attempts. Please wait a moment and try again.")) {
+  constructor(message: string = msg("Too many attempts. Please wait a few minutes, then try again.")) {
     super("RATE_LIMITED", message, 429);
   }
 }

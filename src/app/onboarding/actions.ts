@@ -55,7 +55,7 @@ export async function saveConfigAction(_: ActionState, form: FormData): Promise<
 export async function addPaymentMethodAction(_: ActionState, form: FormData): Promise<ActionState> {
   return tenantAction("settings.manage", async (tx, ctx) => {
     await createPaymentMethod(tx, ctx, { name: form.get("name"), kind: form.get("kind") });
-    return { message: msg("Payment method added.") };
+    return { message: msg("Payment option added.") };
   });
 }
 

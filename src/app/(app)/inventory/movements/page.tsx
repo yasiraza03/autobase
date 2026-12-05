@@ -50,14 +50,14 @@ export default async function MovementsPage({ searchParams }: PageProps<"/invent
           {opts.productId ? <Link href="/inventory/movements" className="text-sm text-accent">{t("Clear product filter")}</Link> : null}
         </form>
         {data.rows.length === 0 ? <EmptyState title={t("No movements")} description={t("Stock movements appear here as you buy, sell, adjust and transfer.")} /> : (
-          <Table>
-            <THead><tr><Th>{t("When")}</Th><Th>{t("Product")}</Th><Th>{t("Type")}</Th><Th>{t("Warehouse")}</Th><Th className="text-end">{t("Qty")}</Th><Th className="text-end">{t("Balance after")}</Th>{canCost ? <Th className="text-end">{t("Unit cost")}</Th> : null}<Th>{t("By")}</Th></tr></THead>
+          <Table resource="stock-movements">
+            <THead><Tr><Th>{t("When")}</Th><Th>{t("Product")}</Th><Th>{t("Type")}</Th><Th>{t("Warehouse")}</Th><Th className="text-end">{t("Qty")}</Th><Th className="text-end">{t("Balance after")}</Th>{canCost ? <Th className="text-end">{t("Unit cost")}</Th> : null}<Th>{t("By")}</Th></Tr></THead>
             <TBody>
               {data.rows.map((m) => {
                 const label = MOVEMENT_LABELS[m.type] ? t(MOVEMENT_LABELS[m.type]) : m.type;
                 const href = m.referenceType && m.referenceId ? REF_LINK[m.referenceType]?.(m.referenceId) : undefined;
                 return (
-                  <Tr key={m.id}>
+                  <Tr key={m.id} recordId={m.id} href={`/manage/stock-movements?id=${m.id}`}>
                     <Td className="whitespace-nowrap text-xs text-muted">{formatDateTime(m.createdAt, ctx.settings.timezone)}</Td>
                     <Td><Link href={`/products/${m.productId}`} className="hover:text-accent">{m.productName}</Link><div className="font-mono text-xs text-subtle">{m.sku}</div></Td>
                     <Td>{href ? <Link href={href} className="hover:text-accent">{label}</Link> : label}{m.notes ? <div className="max-w-xs truncate text-xs text-subtle" title={m.notes}>{m.notes}</div> : null}</Td>

@@ -34,7 +34,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/invent
   };
   return (
     <div>
-      <PageHeader
+      <PageHeader manage="inventory"
         title={t("Inventory")}
         description={t("Balances are the running total of the stock ledger. Every change is a movement you can trace.")}
         actions={
@@ -57,8 +57,8 @@ export default async function InventoryPage({ searchParams }: PageProps<"/invent
         {data.rows.length === 0 ? (
           <EmptyState icon={Boxes} title={filter !== "all" || opts.q ? t("Nothing matches these filters") : t("No products yet")} description={filter === "negative" ? t("No balance is below zero.") : t("Add products and record opening stock to see balances.")} />
         ) : (
-          <Table>
-            <THead><tr><Th>{t("Product")}</Th><Th className="text-end">{t("On hand")}</Th><Th className="text-end">{t("Min / max")}</Th>{canCost ? <Th className="text-end">{t("Value at cost")}</Th> : null}<Th>{t("Last movement")}</Th></tr></THead>
+          <Table resource="products" allowChanges={false}>
+            <THead><Tr><Th>{t("Product")}</Th><Th className="text-end">{t("On hand")}</Th><Th className="text-end">{t("Min / max")}</Th>{canCost ? <Th className="text-end">{t("Value at cost")}</Th> : null}<Th>{t("Last movement")}</Th></Tr></THead>
             <TBody>
               {data.rows.map((r) => (
                 <Tr key={r.id}>

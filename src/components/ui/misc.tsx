@@ -4,12 +4,13 @@ import { ChevronLeft, ChevronRight, Info, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/text";
 import { formatMoney } from "@/lib/money";
 import { getT } from "@/i18n/server";
+import { ButtonLink } from "./button";
 
 /**
  * Page title block. `code` is the page's mono sheet reference (e.g. "PRT-01"),
  * part of the "Tolerance" drawing language: every screen is a documented sheet.
  */
-export async function PageHeader({ title, description, actions, crumbs, code }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; crumbs?: { href?: string; label: string }[]; code?: string }) {
+export async function PageHeader({ title, description, actions, crumbs, code, manage }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; crumbs?: { href?: string; label: string }[]; code?: string; manage?: string }) {
   const t = await getT();
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
@@ -28,7 +29,7 @@ export async function PageHeader({ title, description, actions, crumbs, code }: 
         <h1 className="font-wide text-[25px] font-semibold leading-tight tracking-[-0.025em] text-fg">{title}</h1>
         {description ? <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-muted">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions || manage ? <div className="flex flex-wrap items-center gap-2">{manage ? <ButtonLink href={`/manage/${manage}`}>{manage.includes("?id=") ? t("View full details") : t("Manage records")}</ButtonLink> : null}{actions}</div> : null}
     </div>
   );
 }

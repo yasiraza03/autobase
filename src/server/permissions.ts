@@ -51,13 +51,25 @@ export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
   owner: msg("Owner"),
-  admin: msg("Business admin"),
+  admin: msg("Admin"),
   manager: msg("Manager"),
-  inventory_manager: msg("Inventory manager"),
+  inventory_manager: msg("Stock manager"),
   salesperson: msg("Salesperson"),
   cashier: msg("Cashier"),
   accountant: msg("Accountant"),
-  viewer: msg("Read-only viewer"),
+  viewer: msg("View only"),
+};
+
+/** One plain line per role: what the person can and can't do. Keep in step with ROLE_PERMISSIONS below. */
+export const ROLE_HINTS: Record<Role, string> = {
+  owner: msg("Can do everything, including staff and settings."),
+  admin: msg("Can do everything, except make someone an owner or admin."),
+  manager: msg("Runs the shop: selling, buying, stock and reports. Can't change staff or settings."),
+  inventory_manager: msg("Looks after items, stock and stock received. Can see costs. Can't sell or change prices."),
+  salesperson: msg("Can sell, give discounts, take returns and add customers. Can't see costs or profit."),
+  cashier: msg("Can sell and take payments. Can't give discounts, take returns or see costs."),
+  accountant: msg("Sees sales, costs, profit and reports. Records payments and expenses. Can't sell."),
+  viewer: msg("Can look at items, stock, sales and reports. Can't change anything or see costs."),
 };
 
 const ALL = new Set<Permission>(PERMISSIONS);

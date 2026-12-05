@@ -31,14 +31,14 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
     <div className="max-w-3xl">
       <PageHeader
         title={t("Notifications")}
-        description={t("Disputed fitments, stock problems from offline sales, invitations and other things that need your attention.")}
-        actions={anyUnread ? <form action={markAllReadAction}><Button type="submit" size="sm"><CheckCheck className="h-4 w-4" /> {t("Mark all read")}</Button></form> : null}
+        description={t("Things that need your attention, like stock problems and parts reported as not fitting.")}
+        actions={anyUnread ? <form action={markAllReadAction}><Button type="submit" size="sm"><CheckCheck className="h-4 w-4" /> {t("Mark all as read")}</Button></form> : null}
       />
       <div className="mb-3 flex gap-1">
         {[["", msg("All")], ["unread", msg("Unread")]].map(([v, l]) => <Link key={v} href={v ? `/notifications?filter=${v}` : "/notifications"} className={(sp.filter ?? "") === v ? "rounded-md bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent" : "rounded-md px-2.5 py-1 text-xs font-medium text-muted hover:text-fg"}>{t(l)}</Link>)}
       </div>
       <Card>
-        {rows.length === 0 ? <EmptyState icon={Bell} title={unreadOnly ? t("You're all caught up") : t("No notifications yet")} /> : (
+        {rows.length === 0 ? <EmptyState icon={Bell} title={unreadOnly ? t("Nothing new") : t("No notifications yet")} /> : (
           <ul className="divide-y divide-border">
             {rows.map((n) => {
               const Icon = ICON[n.severity as keyof typeof ICON] ?? Info;

@@ -28,11 +28,11 @@ export default async function AuditPage({ searchParams }: PageProps<"/settings/a
       <CardHeader title={t("Audit log")} description={t("Who did what, and when. Entries are append-only and can't be edited or deleted.")} />
       <form className="border-b border-border p-3"><Input name="q" defaultValue={q} placeholder={t("Search action, summary or person")} className="max-w-sm" /></form>
       {data.rows.length === 0 ? <EmptyState icon={ScrollText} title={t("No entries")} /> : (
-        <Table>
-          <THead><tr><Th>{t("When")}</Th><Th>{t("Who")}</Th><Th>{t("Action")}</Th><Th>{t("Details")}</Th><Th>IP</Th></tr></THead>
+        <Table resource="audit">
+          <THead><Tr><Th>{t("When")}</Th><Th>{t("Who")}</Th><Th>{t("Action")}</Th><Th>{t("Details")}</Th><Th>IP</Th></Tr></THead>
           <TBody>
             {data.rows.map((r) => (
-              <Tr key={r.id}>
+              <Tr key={r.id} recordId={r.id} href={`/manage/audit?id=${r.id}`}>
                 <Td className="whitespace-nowrap text-xs text-muted">{formatDateTime(r.createdAt, ctx.settings.timezone)}</Td>
                 <Td className="text-sm">{r.actorName ?? <span className="text-subtle">{t("System")}</span>}</Td>
                 <Td><code className="rounded bg-surface-2 px-1.5 py-0.5 text-xs">{r.action}</code></Td>

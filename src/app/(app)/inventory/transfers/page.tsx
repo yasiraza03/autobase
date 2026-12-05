@@ -32,8 +32,8 @@ export default async function TransfersPage() {
         {rows.length === 0 ? (
           <EmptyState icon={ArrowRightLeft} title={t("No transfers yet")} description={whs.length > 1 ? t("Move stock between warehouses or branches. Stock leaves the source immediately and arrives when received.") : t("Add a second warehouse in Settings to transfer stock between locations.")} action={whs.length <= 1 && can(ctx, "settings.manage") ? <ButtonLink href="/settings/warehouses" size="sm">{t("Add warehouse")}</ButtonLink> : null} />
         ) : (
-          <Table>
-            <THead><tr><Th>{t("Transfer")}</Th><Th>{t("Route")}</Th><Th className="text-end">{t("Units")}</Th><Th>{t("Status")}</Th><Th>{t("Created")}</Th></tr></THead>
+          <Table resource="transfers">
+            <THead><Tr><Th>{t("Transfer")}</Th><Th>{t("Route")}</Th><Th className="text-end">{t("Units")}</Th><Th>{t("Status")}</Th><Th>{t("Created")}</Th></Tr></THead>
             <TBody>
               {rows.map((tr) => (
                 <Tr key={tr.id}>

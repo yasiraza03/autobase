@@ -34,7 +34,7 @@ export default async function POPage({ params }: PageProps<"/purchases/[id]">) {
   const canCost = can(ctx, "products.view_cost");
   return (
     <div>
-      <PageHeader
+      <PageHeader manage={`purchases?id=${(await params).id}`}
         title={t("Purchase order {number}", { number: po.number })}
         crumbs={[{ href: "/purchases", label: t("Purchases") }, { label: po.number }]}
         description={<span className="flex items-center gap-2"><PoStatus status={po.status} /> {d.supplier ? <Link href={`/suppliers/${d.supplier.id}`} className="hover:text-accent">{d.supplier.name}</Link> : null} <span className="inline-block rtl:-scale-x-100">→</span> {d.warehouseName}</span>}
@@ -53,7 +53,7 @@ export default async function POPage({ params }: PageProps<"/purchases/[id]">) {
               <ActionForm action={receiveAction} resetOnSuccess>
                 <input type="hidden" name="purchaseOrderId" value={po.id} />
                 <Table>
-                  <THead><tr><Th>{t("Product")}</Th><Th className="text-end">{t("Ordered")}</Th><Th className="text-end">{t("Received")}</Th><Th className="w-28">{t("Receive now")}</Th>{canCost ? <Th className="w-36">{t("Invoice unit cost")}</Th> : null}</tr></THead>
+                  <THead><Tr><Th>{t("Product")}</Th><Th className="text-end">{t("Ordered")}</Th><Th className="text-end">{t("Received")}</Th><Th className="w-28">{t("Receive now")}</Th>{canCost ? <Th className="w-36">{t("Invoice unit cost")}</Th> : null}</Tr></THead>
                   <TBody>
                     {d.items.map((i, n) => {
                       const left = i.qtyOrdered - i.qtyReceived;
@@ -81,7 +81,7 @@ export default async function POPage({ params }: PageProps<"/purchases/[id]">) {
             <Card>
               <CardHeader title={t("Items")} />
               <Table>
-                <THead><tr><Th>{t("Product")}</Th><Th className="text-end">{t("Ordered")}</Th><Th className="text-end">{t("Received")}</Th>{canCost ? <Th className="text-end">{t("Unit cost")}</Th> : null}</tr></THead>
+                <THead><Tr><Th>{t("Product")}</Th><Th className="text-end">{t("Ordered")}</Th><Th className="text-end">{t("Received")}</Th>{canCost ? <Th className="text-end">{t("Unit cost")}</Th> : null}</Tr></THead>
                 <TBody>{d.items.map((i) => <Tr key={i.id}><Td><Link href={`/products/${i.productId}`} className="hover:text-accent">{i.name}</Link><div className="font-mono text-xs text-subtle">{i.sku}</div></Td><Td className="tabular text-end">{i.qtyOrdered}</Td><Td className="tabular text-end">{i.qtyReceived}</Td>{canCost ? <Td className="text-end"><Money value={i.unitCost} /></Td> : null}</Tr>)}</TBody>
               </Table>
             </Card>
@@ -90,8 +90,8 @@ export default async function POPage({ params }: PageProps<"/purchases/[id]">) {
             <CardHeader title={t("Goods receipts")} description={t("Each receipt adds to what you owe the supplier.")} />
             {d.receipts.length === 0 ? <CardBody className="text-sm text-subtle">{t("Nothing received yet.")}</CardBody> : (
               <Table>
-                <THead><tr><Th>{t("Receipt")}</Th><Th>{t("Date")}</Th><Th>{t("Supplier invoice")}</Th><Th className="text-end">{t("Goods")}</Th><Th className="text-end">{t("Freight")}</Th><Th className="text-end">{t("Discount")}</Th><Th className="text-end">{t("Payable")}</Th></tr></THead>
-                <TBody>{d.receipts.map((r) => <Tr key={r.id}><Td className="font-medium">{r.number}</Td><Td className="text-xs text-muted">{formatDateTime(r.receivedAt, tz)}<div>{r.userName}</div></Td><Td>{r.supplierInvoiceNo ?? "—"}</Td><Td className="text-end"><Money value={r.goodsTotal} /></Td><Td className="text-end"><Money value={r.freight} muted /></Td><Td className="text-end"><Money value={r.discount} muted /></Td><Td className="text-end font-medium"><Money value={r.payableTotal} /></Td></Tr>)}</TBody>
+                <THead><Tr><Th>{t("Receipt")}</Th><Th>{t("Date")}</Th><Th>{t("Supplier invoice")}</Th><Th className="text-end">{t("Goods")}</Th><Th className="text-end">{t("Freight")}</Th><Th className="text-end">{t("Discount")}</Th><Th className="text-end">{t("Payable")}</Th></Tr></THead>
+                <TBody>{d.receipts.map((r) => <Tr key={r.id} recordId={r.id} href={`/manage/restock?id=${r.id}`}><Td className="font-medium">{r.number}</Td><Td className="text-xs text-muted">{formatDateTime(r.receivedAt, tz)}<div>{r.userName}</div></Td><Td>{r.supplierInvoiceNo ?? "—"}</Td><Td className="text-end"><Money value={r.goodsTotal} /></Td><Td className="text-end"><Money value={r.freight} muted /></Td><Td className="text-end"><Money value={r.discount} muted /></Td><Td className="text-end font-medium"><Money value={r.payableTotal} /></Td></Tr>)}</TBody>
               </Table>
             )}
           </Card>

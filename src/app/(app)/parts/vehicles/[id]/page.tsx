@@ -34,7 +34,7 @@ export default async function VehicleModelPage({ params, searchParams }: PagePro
   const manage = can(ctx, "catalog.manage");
   return (
     <div>
-      <PageHeader
+      <PageHeader manage={`vehicles?id=${(await params).id}`}
         crumbs={[{ href: "/parts/vehicles", label: t("Vehicles") }, { label: `${model.manufacturerName} ${model.name}` }]}
         title={<span className="flex items-center gap-2">{model.manufacturerName} {model.name} <Badge>{model.categoryName}</Badge>{model.tenantId ? <Badge>{t("Your catalog")}</Badge> : null}</span>}
         description={aliases.length ? t("Also known as: {names}", { names: aliases.map((a) => a.alias).join(", ") }) : undefined}
@@ -55,11 +55,11 @@ export default async function VehicleModelPage({ params, searchParams }: PagePro
               }
             />
             {data.compat.length === 0 ? <p className="px-5 py-6 text-sm text-subtle">{year ? t("No fitments recorded for {year}. Compatibility is never guessed — record what you've confirmed.", { year }) : t("No fitments recorded. Compatibility is never guessed — record what you've confirmed.")}</p> : (
-              <Table>
-                <THead><tr><Th>{t("Part")}</Th><Th>{t("Variant")}</Th><Th>{t("Years")}</Th><Th>{t("Status")}</Th><Th className="text-end">{t("Your stock")}</Th></tr></THead>
+              <Table resource="fitments">
+                <THead><Tr><Th>{t("Part")}</Th><Th>{t("Variant")}</Th><Th>{t("Years")}</Th><Th>{t("Status")}</Th><Th className="text-end">{t("Your stock")}</Th></Tr></THead>
                 <TBody>
                   {data.compat.map((f) => (
-                    <Tr key={f.fitmentId}>
+                    <Tr key={f.fitmentId} recordId={f.fitmentId} href={`/manage/fitments?id=${f.fitmentId}`}>
                       <Td><Link href={`/parts/${f.partId}`} className="font-medium hover:text-accent">{f.partName}</Link><div className="text-xs text-subtle">{f.category ?? ""}{f.identifierNumber ? ` · ${f.identifierNumber}` : ""}</div></Td>
                       <Td className="text-xs"><Link href={`/parts/fitment/${f.fitmentId}`} className="hover:text-accent">{f.vehicle.split(" · ").slice(1).join(" · ")}</Link><div className="text-subtle">{FITMENT_TYPE_LABELS[f.fitmentType] ? t(FITMENT_TYPE_LABELS[f.fitmentType]) : f.fitmentType}</div></Td>
                       <Td className="text-xs text-muted">{span(t, f.yearFrom, f.yearTo)}</Td>

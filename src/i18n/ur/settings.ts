@@ -166,4 +166,20 @@ export const settings: Record<string, string> = {
   "Resend": "دوبارہ بھیجیں",
   "Sent again. The earlier link no longer works.": "دوبارہ بھیج دیا گیا۔ پہلا لنک اب کام نہیں کرے گا۔",
   "That invitation is no longer pending.": "یہ دعوت نامہ اب زیر التوا نہیں ہے۔",
+
+  // Everyday wording used in the shop screens.
+  "Shop timings (optional)": "دکان کے اوقات (ضروری نہیں)",
+  "This email doesn't look right. Please check it.": "یہ ای میل درست نہیں لگ رہی۔ دوبارہ دیکھیں۔",
+  "View only": "صرف دیکھ سکتے ہیں",
+  "Can do everything, including staff and settings.": "عملے اور سیٹنگز سمیت ہر کام کر سکتے ہیں۔",
+  "Can do everything, except make someone an owner or admin.": "ہر کام کر سکتے ہیں، مگر کسی کو مالک یا ایڈمن نہیں بنا سکتے۔",
+  "Runs the shop: selling, buying, stock and reports. Can't change staff or settings.": "دکان سنبھالتے ہیں: فروخت، خریداری، اسٹاک اور رپورٹس۔ عملہ یا سیٹنگز نہیں بدل سکتے۔",
+  "Looks after items, stock and stock received. Can see costs. Can't sell or change prices.": "سامان، اسٹاک اور نئے آنے والے مال کی دیکھ بھال۔ خرید قیمت دیکھ سکتے ہیں۔ بیچ نہیں سکتے اور قیمتیں نہیں بدل سکتے۔",
+  "Can sell, give discounts, take returns and add customers. Can't see costs or profit.": "بیچ سکتے ہیں، رعایت دے سکتے ہیں، سامان واپس لے سکتے ہیں اور گاہک شامل کر سکتے ہیں۔ خرید قیمت یا منافع نہیں دیکھ سکتے۔",
+  "Can sell and take payments. Can't give discounts, take returns or see costs.": "بیچ سکتے ہیں اور پیسے لے سکتے ہیں۔ رعایت نہیں دے سکتے، سامان واپس نہیں لے سکتے اور خرید قیمت نہیں دیکھ سکتے۔",
+  "Sees sales, costs, profit and reports. Records payments and expenses. Can't sell.": "فروخت، خرید قیمت، منافع اور رپورٹس دیکھتے ہیں۔ ادائیگیاں اور خرچ لکھتے ہیں۔ بیچ نہیں سکتے۔",
+  "Can look at items, stock, sales and reports. Can't change anything or see costs.": "سامان، اسٹاک، فروخت اور رپورٹس دیکھ سکتے ہیں۔ کچھ بدل نہیں سکتے اور خرید قیمت نہیں دیکھ سکتے۔",
+  "Invitation sent again. The old link won't work now.": "دعوت دوبارہ بھیج دی۔ پرانا لنک اب نہیں چلے گا۔",
+  "Email isn't set up yet.": "ای میل کی سیٹنگ ابھی نہیں ہوئی۔",
+  "{why} The invitation is saved. You can send it again later from Settings, on the Team page.": "{why} دعوت محفوظ ہے۔ بعد میں سیٹنگز کے عملے والے صفحے سے دوبارہ بھیج سکتے ہیں۔",
 };

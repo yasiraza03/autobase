@@ -8,5 +8,5 @@ export function PrintButton({ auto = false }: { auto?: boolean }) {
   useEffect(() => {
     if (auto) setTimeout(() => window.print(), 300);
   }, [auto]);
-  return <button onClick={() => window.print()} className="no-print rounded-lg bg-black px-4 py-2 text-sm font-medium text-white">{t("Print")}</button>;
+  return <button onClick={() => window.print()} className="no-print rounded-lg bg-black px-4 py-2 text-sm font-medium text-white">{t("Print bill")}</button>;
 }

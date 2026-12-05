@@ -31,7 +31,7 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/suppli
   const href = (p: number) => `/suppliers?${new URLSearchParams({ ...(q ? { q } : {}), page: String(p) })}`;
   return (
     <div>
-      <PageHeader
+      <PageHeader manage="suppliers"
         title={t("Suppliers")}
         description={t("Distributors, importers and local-market sellers you buy from — with what you owe each.")}
         actions={
@@ -55,8 +55,8 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/suppli
         {data.rows.length === 0 ? (
           <EmptyState icon={Building2} title={t("No suppliers yet")} description={t("Add the suppliers you buy from to create purchase orders and track payables.")} />
         ) : (
-          <Table>
-            <THead><tr><Th>{t("Supplier")}</Th><Th>{t("Type")}</Th><Th>{t("City")}</Th><Th className="text-end">{t("You owe")}</Th><Th>{t("Last delivery")}</Th></tr></THead>
+          <Table resource="suppliers">
+            <THead><Tr><Th>{t("Supplier")}</Th><Th>{t("Type")}</Th><Th>{t("City")}</Th><Th className="text-end">{t("You owe")}</Th><Th>{t("Last delivery")}</Th></Tr></THead>
             <TBody>
               {data.rows.map((s) => (
                 <Tr key={s.id}>

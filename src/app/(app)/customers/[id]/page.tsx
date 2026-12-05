@@ -23,7 +23,7 @@ import { msg } from "@/i18n/msg";
 import { getT } from "@/i18n/server";
 import { addVehicleAction, customerPaymentAction } from "../actions";
 
-const SALE_STATUS: Record<string, string> = { completed: msg("Completed"), voided: msg("Voided") };
+const SALE_STATUS: Record<string, string> = { completed: msg("Completed"), voided: msg("Cancelled") };
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Customer") };
@@ -47,7 +47,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
   const available = c.creditLimit === null ? null : Number(c.creditLimit) - balance;
   return (
     <div>
-      <PageHeader
+      <PageHeader manage={`customers?id=${(await params).id}`}
         crumbs={[{ href: "/customers", label: t("Customers & credit") }, { label: c.name }]}
         title={<span className="flex items-center gap-2">{c.name} <Badge>{CUSTOMER_TYPES[c.customerType] ? t(CUSTOMER_TYPES[c.customerType]) : c.customerType}</Badge></span>}
         description={[c.phone, c.city].filter(Boolean).join(" · ") || undefined}
@@ -62,20 +62,20 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
       {sp.created ? <div className="mb-4"><Notice tone="success">{t("Customer added.")}</Notice></div> : null}
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Stat label={balance < 0 ? t("Paid in advance") : t("Owes you")} value={<Money value={balance < 0 ? String(-balance) : c.balance} />} tone={available !== null && available < 0 ? "danger" : undefined} definition={t("Everything they bought on credit, minus what they paid back and returned.")} />
-        <Stat label={t("Credit limit")} value={c.creditLimit === null ? t("No limit") : <Money value={c.creditLimit} />} />
-        <Stat label={t("Can still take on credit")} value={available === null ? "—" : <Money value={available.toFixed(2)} />} tone={available !== null && available < 0 ? "danger" : undefined} sub={c.paymentTermsDays ? t("{n}-day terms", { n: c.paymentTermsDays }) : undefined} />
+        <Stat label={t("Most udhaar allowed")} value={c.creditLimit === null ? t("No limit") : <Money value={c.creditLimit} />} />
+        <Stat label={t("Can still take on credit")} value={available === null ? "—" : <Money value={available.toFixed(2)} />} tone={available !== null && available < 0 ? "danger" : undefined} sub={c.paymentTermsDays ? t("{n} days to pay", { n: c.paymentTermsDays }) : undefined} />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="order-2 space-y-6 lg:order-1 lg:col-span-2">
           <Card>
             <CardHeader title={t("Account history")} description={t("Every bill and payment, newest first.")} />
-            <Statement lines={data.statement} tz={tz} debitLabel={t("Bought on credit")} creditLabel={t("Paid back")} />
+            <Statement resource="customer-ledger" lines={data.statement} tz={tz} debitLabel={t("Bought on credit")} creditLabel={t("Paid back")} />
           </Card>
           {data.sales.length ? (
             <Card>
-              <CardHeader title={t("Recent sales")} />
-              <Table>
-                <THead><tr><Th>{t("Invoice")}</Th><Th>{t("Date")}</Th><Th>{t("Status")}</Th><Th className="text-end">{t("Total")}</Th><Th className="text-end">{t("Paid")}</Th></tr></THead>
+              <CardHeader title={t("Recent bills")} />
+              <Table resource="sales">
+                <THead><Tr><Th>{t("Bill no.")}</Th><Th>{t("Date")}</Th><Th>{t("Status")}</Th><Th className="text-end">{t("Total")}</Th><Th className="text-end">{t("Paid")}</Th></Tr></THead>
                 <TBody>
                   {data.sales.map((s) => (
                     <Tr key={s.id}>
@@ -99,9 +99,9 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
             </Card>
           ) : null}
           <Card>
-            <CardHeader title={t("Vehicles")} description={t("What this customer drives — helps find the right part next time.")} />
+            <CardHeader title={t("Vehicles")} description={t("Their vehicles. Helps you find the right part next time.")} />
             <CardBody className="space-y-3">
-              {c.vehicles.length === 0 ? <p className="text-sm text-subtle">{t("No vehicles recorded.")}</p> : (
+              {c.vehicles.length === 0 ? <p className="text-sm text-subtle">{t("No vehicles added yet.")}</p> : (
                 <ul className="space-y-2 text-sm">
                   {c.vehicles.map((v) => <li key={v.id} className="rounded-md border border-border px-3 py-2"><div className="font-medium">{v.description}{v.year ? ` (${v.year})` : ""}</div>{v.registrationNo ? <div className="text-xs text-subtle">{v.registrationNo}</div> : null}</li>)}
                 </ul>
@@ -112,7 +112,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                   <Field label={t("Vehicle")} name="description"><Input id="description" name="description" placeholder={t("e.g. Honda CD 70, Suzuki Mehran VXR")} required /></Field>
                   <div className="grid grid-cols-2 gap-2">
                     <Field label={t("Year")} name="year"><Input id="year" name="year" type="number" min={1950} max={2100} /></Field>
-                    <Field label={t("Registration")} name="registrationNo"><Input id="registrationNo" name="registrationNo" placeholder={"LEA-1234"} /></Field>
+                    <Field label={t("Number plate")} name="registrationNo"><Input id="registrationNo" name="registrationNo" placeholder={"LEA-1234"} /></Field>
                   </div>
                   <SubmitButton size="sm" pendingLabel={t("Adding…")}>{t("Add vehicle")}</SubmitButton>
                 </ActionForm>
@@ -125,7 +125,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
               <DescList items={[
                 { label: t("Email"), value: c.email ?? "—" },
                 { label: t("Address"), value: c.address ?? "—" },
-                { label: t("Payment terms"), value: c.paymentTermsDays ? t("{n} days", { n: c.paymentTermsDays }) : t("Due on sale") },
+                { label: t("Days to pay"), value: c.paymentTermsDays ? t("{n} days", { n: c.paymentTermsDays }) : t("Pays at once") },
                 { label: t("Notes"), value: c.notes ?? "—" },
               ]} />
             </CardBody>

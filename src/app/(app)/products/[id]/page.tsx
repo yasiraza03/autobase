@@ -52,7 +52,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
 
   return (
     <div>
-      <PageHeader
+      <PageHeader manage={`products?id=${(await params).id}`}
         title={p.name}
         crumbs={[{ href: "/products", label: t("Products") }, { label: p.sku }]}
         description={<span className="flex flex-wrap items-center gap-2"><span className="font-mono">{p.sku}</span>{data.row.brandName ? <span>· {data.row.brandName}</span> : null}<Badge>{GRADES[p.grade] ? t(GRADES[p.grade]) : p.grade}</Badge>{!p.isActive ? <Badge tone="warning">{t("Inactive")}</Badge> : null}</span>}
@@ -89,11 +89,11 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
               ) : visibleFitments.length === 0 ? (
                 <EmptyState title={t("No fitment recorded")} description={t("Nothing is known about which vehicles this part fits. Autobase never guesses compatibility.")} />
               ) : (
-                <Table>
-                  <THead><tr><Th>{t("Vehicle")}</Th><Th>{t("Years")}</Th><Th>{t("Type")}</Th><Th>{t("Status")}</Th></tr></THead>
+                <Table resource="fitments">
+                  <THead><Tr><Th>{t("Vehicle")}</Th><Th>{t("Years")}</Th><Th>{t("Type")}</Th><Th>{t("Status")}</Th></Tr></THead>
                   <TBody>
                     {visibleFitments.map((f) => (
-                      <Tr key={f.id}>
+                      <Tr key={f.id} recordId={f.id} href={`/manage/fitments?id=${f.id}`}>
                         <Td><Link href={`/parts/fitment/${f.id}`} className="hover:text-accent">{f.vehicle.label}</Link>{f.conditions ? <div className="text-xs text-subtle">{f.conditions}</div> : null}</Td>
                         <Td className="tabular">{f.yearFrom ?? "…"}–{f.yearTo ?? "…"}</Td>
                         <Td>{FITMENT_TYPE_LABELS[f.fitmentType] ? t(FITMENT_TYPE_LABELS[f.fitmentType]) : f.fitmentType}</Td>
@@ -110,10 +110,10 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
             <Card>
               <CardHeader title={t("Recent stock movements")} actions={<ButtonLink href={`/inventory/movements?productId=${p.id}`} size="sm" variant="ghost">{t("All movements")}</ButtonLink>} />
               <Table>
-                <THead><tr><Th>{t("When")}</Th><Th>{t("Type")}</Th><Th>{t("Warehouse")}</Th><Th className="text-end">{t("Qty")}</Th><Th className="text-end">{t("Balance")}</Th></tr></THead>
+                <THead><Tr><Th>{t("When")}</Th><Th>{t("Type")}</Th><Th>{t("Warehouse")}</Th><Th className="text-end">{t("Qty")}</Th><Th className="text-end">{t("Balance")}</Th></Tr></THead>
                 <TBody>
                   {data.moves.map((m) => (
-                    <Tr key={m.id}>
+                    <Tr key={m.id} recordId={m.id} href={`/manage/stock-movements?id=${m.id}`}>
                       <Td className="whitespace-nowrap text-xs text-muted">{formatDateTime(m.createdAt, ctx.settings.timezone)}</Td>
                       <Td>{MOVEMENT_LABELS[m.type] ? t(MOVEMENT_LABELS[m.type]) : m.type}{m.notes ? <div className="max-w-xs truncate text-xs text-subtle">{m.notes}</div> : null}</Td>
                       <Td>{m.warehouseName}</Td>

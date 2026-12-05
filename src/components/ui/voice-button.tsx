@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Mic, Square } from "lucide-react";
 import { cn } from "@/lib/text";
 import { useLocale, useT } from "@/i18n/client";
@@ -16,6 +16,7 @@ type Recognition = {
   maxAlternatives: number;
   start: () => void;
   stop: () => void;
+  abort: () => void;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
@@ -34,6 +35,7 @@ export function VoiceButton({
   className,
   size = "md",
   showLabel = false,
+  disabled = false,
 }: {
   /** Called as words are recognised (the text so far). */
   onText: (text: string) => void;
@@ -42,6 +44,7 @@ export function VoiceButton({
   className?: string;
   size?: "md" | "lg";
   showLabel?: boolean;
+  disabled?: boolean;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -50,10 +53,25 @@ export function VoiceButton({
   const [problem, setProblem] = useState<string | null>(null);
   const rec = useRef<Recognition | null>(null);
 
+  useEffect(() => {
+    if (disabled) rec.current?.abort();
+  }, [disabled]);
+
+  useEffect(() => () => {
+    const recognition = rec.current;
+    if (!recognition) return;
+    rec.current = null;
+    recognition.onresult = null;
+    recognition.onerror = null;
+    recognition.onend = null;
+    recognition.abort();
+  }, []);
+
   if (!supported) return null;
 
   const stop = () => rec.current?.stop();
   const start = () => {
+    if (disabled || rec.current) return;
     const Ctor = recognitionCtor();
     if (!Ctor) return;
     const r = new Ctor();
@@ -61,15 +79,21 @@ export function VoiceButton({
     r.interimResults = true;
     r.maxAlternatives = 1;
     let finalText = "";
+    let failed = false;
     r.onresult = (e) => {
-      let text = "";
+      const parts: string[] = [];
+      const finalParts: string[] = [];
       for (let i = 0; i < e.results.length; i++) {
-        text += e.results[i][0].transcript;
-        if (e.results[i].isFinal) finalText = text;
+        const words = e.results[i][0].transcript.trim();
+        parts.push(words);
+        if (e.results[i].isFinal) finalParts.push(words);
       }
-      onText(text.trim());
+      finalText = finalParts.join(" ").trim();
+      onText(parts.join(" ").trim());
     };
     r.onerror = (e) => {
+      failed = true;
+      if (e.error === "aborted") return;
       setProblem(
         e.error === "not-allowed" || e.error === "service-not-allowed"
           ? t("Allow the microphone for this site to speak.")
@@ -81,14 +105,21 @@ export function VoiceButton({
       );
     };
     r.onend = () => {
+      if (rec.current !== r) return;
       setListening(false);
       rec.current = null;
-      if (finalText.trim()) onFinal?.(finalText.trim());
+      if (!failed && finalText) onFinal?.(finalText);
     };
     setProblem(null);
     rec.current = r;
     setListening(true);
-    r.start();
+    try {
+      r.start();
+    } catch {
+      rec.current = null;
+      setListening(false);
+      setProblem(t("Couldn't hear that. Please try again or type."));
+    }
   };
 
   const label = listening ? t("Listening… tap to stop") : t("Speak");
@@ -99,10 +130,11 @@ export function VoiceButton({
         onClick={listening ? stop : start}
         aria-label={label}
         aria-pressed={listening}
+        disabled={disabled}
         title={label}
         className={cn(
-          "ab-btn inline-flex items-center justify-center gap-2 rounded-sm border font-medium transition-colors",
-          size === "lg" ? "h-12 px-4 text-[15px]" : "h-9 px-2.5 text-sm",
+          "ab-btn inline-flex min-w-11 items-center justify-center gap-2 rounded-sm border font-medium transition-colors disabled:opacity-50",
+          size === "lg" ? "h-12 px-3 text-[15px]" : "h-11 px-2.5 text-sm",
           listening ? "animate-pulse border-danger bg-danger text-[var(--bg)]" : "border-border-strong/70 bg-surface text-fg hover:bg-surface-2",
         )}
       >

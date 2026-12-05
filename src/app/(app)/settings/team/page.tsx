@@ -39,14 +39,14 @@ export default async function TeamPage() {
     <div className="space-y-6">
       <Card>
         <CardHeader title={t("Members")} description={t("Each person signs in with their own account. Roles decide what they can see and do.")} />
-        <Table>
-          <THead><tr><Th>{t("Name")}</Th><Th>{t("Role")}</Th><Th>{t("Status")}</Th><Th>{t("Joined")}</Th><Th /></tr></THead>
+        <Table resource="team">
+          <THead><Tr><Th>{t("Name")}</Th><Th>{t("Role")}</Th><Th>{t("Status")}</Th><Th>{t("Joined")}</Th><Th /></Tr></THead>
           <TBody>
             {members.map((m) => {
               const self = m.userId === ctx.userId;
               const editable = !self && (m.role !== "owner" || ctx.role === "owner") && roles.includes(m.role);
               return (
-                <Tr key={m.id}>
+                <Tr key={m.id} recordId={m.id} href={`/manage/team?id=${m.id}`}>
                   <Td><div className="font-medium">{m.fullName}{self ? <span className="ms-1 text-xs text-subtle">{t("(you)")}</span> : null}</div><div className="text-xs text-subtle">{m.email}</div></Td>
                   <Td>
                     {editable ? (

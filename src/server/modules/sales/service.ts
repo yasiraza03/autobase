@@ -20,18 +20,18 @@ const moneyStr = z
   .string()
   .trim()
   .transform((v) => v.replace(/,/g, ""))
-  .refine((v) => /^\d{1,12}(\.\d{1,2})?$/.test(v), msg("Enter a valid amount."));
+  .refine((v) => /^\d{1,12}(\.\d{1,2})?$/.test(v), msg("That amount doesn't look right."));
 
 export const saleInputSchema = z.object({
   idempotencyKey: z.string().min(8).max(100),
-  warehouseId: z.string().uuid(msg("Choose a warehouse.")),
+  warehouseId: z.string().uuid(msg("Please choose a store or godown.")),
   customerId: z.string().uuid().nullable().optional(),
   priceTier: z.enum(["retail", "wholesale"]).default("retail"),
   items: z
     .array(
       z.object({
         productId: z.string().uuid(),
-        qty: z.coerce.number().int(msg("Whole quantities only.")).positive(msg("Quantity must be at least 1.")).max(100_000),
+        qty: z.coerce.number().int(msg("Quantity must be a whole number.")).positive(msg("Quantity must be at least 1.")).max(100_000),
         unitPrice: moneyStr.optional(),
         discount: moneyStr.optional(),
       }),
@@ -70,13 +70,13 @@ export async function createSale(tx: Tx, ctx: ServiceContext, input: unknown, or
   let customer: typeof customers.$inferSelect | undefined;
   if (d.customerId) {
     [customer] = await tx.select().from(customers).where(and(eq(customers.tenantId, ctx.tenantId), eq(customers.id, d.customerId)));
-    if (!customer) throw new NotFoundError(msg("Customer not found."));
+    if (!customer) throw new NotFoundError(msg("We couldn't find this customer."));
   }
 
   let needsDiscountPermission = !!d.orderDiscount && toMinor(d.orderDiscount) > BigInt(0);
   const rawLines = d.items.map((item) => {
     const p = prodMap.get(item.productId)!;
-    if (!p.isActive) throw new ConflictError(msg("{sku} is inactive and cannot be sold.")).with({ sku: p.sku });
+    if (!p.isActive) throw new ConflictError(msg("{sku} is turned off, so it can't be sold. Turn it on in Items & prices.")).with({ sku: p.sku });
     const listPrice = toMinor(d.priceTier === "wholesale" && p.wholesalePrice !== null ? p.wholesalePrice : p.retailPrice);
     const unitPrice = item.unitPrice !== undefined ? toMinor(item.unitPrice) : listPrice;
     if (unitPrice !== listPrice) needsDiscountPermission = true;
@@ -93,7 +93,7 @@ export async function createSale(tx: Tx, ctx: ServiceContext, input: unknown, or
       minStock: p.minStock,
     };
   });
-  if (needsDiscountPermission && !can(ctx, "sales.discount")) throw new ForbiddenError(msg("You do not have permission to change prices or give discounts."));
+  if (needsDiscountPermission && !can(ctx, "sales.discount")) throw new ForbiddenError(msg("You aren't allowed to change prices or give discounts. Ask the owner."));
 
   const priced = priceLines(rawLines, d.orderDiscount ? toMinor(d.orderDiscount) : BigInt(0));
 
@@ -104,23 +104,23 @@ export async function createSale(tx: Tx, ctx: ServiceContext, input: unknown, or
       .select({ id: paymentMethods.id })
       .from(paymentMethods)
       .where(and(eq(paymentMethods.tenantId, ctx.tenantId), inArray(paymentMethods.id, methodIds), eq(paymentMethods.isActive, true)));
-    if (methods.length !== methodIds.length) throw new ValidationError(msg("A payment method is invalid or inactive."));
+    if (methods.length !== methodIds.length) throw new ValidationError(msg("One payment type is turned off or doesn't look right. Please choose another."));
   }
   const paid = sumMinor(d.payments.map((p) => toMinor(p.amount)));
-  if (d.payments.some((p) => toMinor(p.amount) <= BigInt(0))) throw new ValidationError(msg("Payment amounts must be greater than zero."));
-  if (paid > priced.total) throw new ValidationError(msg("Payments exceed the sale total. Enter the amount applied to the sale; give change separately."));
+  if (d.payments.some((p) => toMinor(p.amount) <= BigInt(0))) throw new ValidationError(msg("Each payment must be more than zero."));
+  if (paid > priced.total) throw new ValidationError(msg("Paid is more than the bill. Enter only the bill amount and give the rest back as change."));
   const due = priced.total - paid;
 
   const notices: { title: string; body: string; params?: Vars; severity: "warning" | "critical" }[] = [];
   if (due > BigInt(0)) {
-    if (!customer) throw new ValidationError(msg("Walk-in sales must be paid in full. Select a customer to sell on credit."));
+    if (!customer) throw new ValidationError(msg("A walk-in customer must pay the full bill. To put the rest on udhaar, choose a customer first."));
     if (customer.creditLimit !== null) {
       const balance = toMinor(await customerBalance(tx, ctx.tenantId, customer.id));
       if (balance + due > toMinor(customer.creditLimit)) {
         if (origin === "online") {
-          throw new ConflictError(msg("Credit limit exceeded for {name}: balance {balance}, limit {limit}, this sale adds {due}.")).with({ name: customer.name, balance: fromMinor(balance), limit: customer.creditLimit, due: fromMinor(due) });
+          throw new ConflictError(msg("This goes over {name}'s udhaar limit. Udhaar now {balance}, limit {limit}, this bill adds {due}.")).with({ name: customer.name, balance: fromMinor(balance), limit: customer.creditLimit, due: fromMinor(due) });
         }
-        notices.push({ title: msg("Offline credit sale exceeded {name}'s credit limit"), body: msg("Sale added {due} on account."), params: { name: customer.name, due: fromMinor(due) }, severity: "warning" });
+        notices.push({ title: msg("A sale made offline took {name} over their udhaar limit"), body: msg("This sale added {due} to their udhaar."), params: { name: customer.name, due: fromMinor(due) }, severity: "warning" });
       }
     }
   }
@@ -150,7 +150,7 @@ export async function createSale(tx: Tx, ctx: ServiceContext, input: unknown, or
       await notifyMembers(tx, ctx.tenantId, "inventory.adjust", {
         kind: "low_stock",
         title: msg("Low stock: {sku}"),
-        body: msg("{product} is at {qty} in {warehouse} (minimum {min})."),
+        body: msg("Only {qty} of {product} left in {warehouse}. You want to keep at least {min}."),
         params: { sku: line.sku, product: line.description, qty: m.balanceAfter, warehouse: wh.name, min: line.minStock },
         link: `/products/${line.productId}`,
         severity: m.balanceAfter <= 0 ? "critical" : "warning",
@@ -208,7 +208,7 @@ export async function createSale(tx: Tx, ctx: ServiceContext, input: unknown, or
     }
   }
   if (stockConflict) {
-    notices.push({ title: msg("Stock conflict on offline sale {number}"), body: msg("Stock went below zero when this offline sale synced. Review and recount the affected products."), params: { number }, severity: "critical" });
+    notices.push({ title: msg("Bill {number} sold more than the stock showed"), body: msg("This sale was made offline. You sold more than the stock shows. Please check the count."), params: { number }, severity: "critical" });
   }
   for (const n of notices) {
     await notifyMembers(tx, ctx.tenantId, "inventory.adjust", { kind: "sale_conflict", title: n.title, body: n.body, params: n.params, link: `/sales/${saleId}`, severity: n.severity });
@@ -257,12 +257,12 @@ export async function createSaleIdempotent(ctx: ServiceContext, input: unknown, 
 
 export async function voidSale(tx: Tx, ctx: ServiceContext, saleId: string, reason: string) {
   assertCan(ctx, "sales.void");
-  if (!reason || reason.trim().length < 3) throw new ValidationError(msg("Give a reason for voiding this sale."), { reason: [msg("Required.")] });
+  if (!reason || reason.trim().length < 3) throw new ValidationError(msg("Please write why you are cancelling this bill."), { reason: [msg("Please write a reason.")] });
   const [sale] = await tx.select().from(sales).where(and(eq(sales.tenantId, ctx.tenantId), eq(sales.id, saleId))).for("update");
-  if (!sale) throw new NotFoundError(msg("Sale not found."));
-  if (sale.status !== "completed") throw new ConflictError(msg("This sale is already voided."));
+  if (!sale) throw new NotFoundError(msg("We couldn't find this bill."));
+  if (sale.status !== "completed") throw new ConflictError(msg("This bill is already cancelled."));
   const items = await tx.select().from(saleItems).where(eq(saleItems.saleId, saleId));
-  if (items.some((i) => i.returnedQty > 0)) throw new ConflictError(msg("This sale has returns. Process remaining items as a return instead of voiding."));
+  if (items.some((i) => i.returnedQty > 0)) throw new ConflictError(msg("Some items on this bill were already returned, so it can't be cancelled. Use Return items for the rest."));
   for (const item of items) {
     await applyMovement(tx, ctx, {
       warehouseId: sale.warehouseId,
@@ -287,7 +287,7 @@ export async function voidSale(tx: Tx, ctx: ServiceContext, saleId: string, reas
 
 export const returnSchema = z.object({
   saleId: z.string().uuid(),
-  reason: z.string().trim().min(3, msg("Give a reason.")).max(300),
+  reason: z.string().trim().min(3, msg("Please write a reason.")).max(300),
   refundMode: z.enum(["cash", "credit"]),
   refundMethodId: z.string().uuid().optional().nullable(),
   items: z
@@ -302,13 +302,13 @@ export async function createReturn(tx: Tx, ctx: ServiceContext, input: unknown) 
   if (!r.success) throw new ValidationError(undefined, zodFieldErrors(r.error.issues));
   const d = r.data;
   const [sale] = await tx.select().from(sales).where(and(eq(sales.tenantId, ctx.tenantId), eq(sales.id, d.saleId))).for("update");
-  if (!sale) throw new NotFoundError(msg("Sale not found."));
-  if (sale.status !== "completed") throw new ConflictError(msg("Voided sales cannot be returned."));
-  if (d.refundMode === "credit" && !sale.customerId) throw new ValidationError(msg("Walk-in returns must be refunded, not credited to an account."));
+  if (!sale) throw new NotFoundError(msg("We couldn't find this bill."));
+  if (sale.status !== "completed") throw new ConflictError(msg("This bill was cancelled, so items can't be returned."));
+  if (d.refundMode === "credit" && !sale.customerId) throw new ValidationError(msg("A walk-in customer has no udhaar account. Please give the money back."));
   if (d.refundMode === "cash") {
-    if (!d.refundMethodId) throw new ValidationError(undefined, { refundMethodId: [msg("Choose how the refund is paid.")] });
+    if (!d.refundMethodId) throw new ValidationError(undefined, { refundMethodId: [msg("Choose how to give the money back.")] });
     const [m] = await tx.select({ id: paymentMethods.id }).from(paymentMethods).where(and(eq(paymentMethods.tenantId, ctx.tenantId), eq(paymentMethods.id, d.refundMethodId)));
-    if (!m) throw new ValidationError(undefined, { refundMethodId: [msg("Payment method not found.")] });
+    if (!m) throw new ValidationError(undefined, { refundMethodId: [msg("This payment type wasn't found. Please choose another.")] });
   }
   const items = await tx.select().from(saleItems).where(eq(saleItems.saleId, sale.id));
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -319,7 +319,7 @@ export async function createReturn(tx: Tx, ctx: ServiceContext, input: unknown) 
   const rows: (typeof saleReturnItems.$inferInsert)[] = [];
   for (const ri of d.items) {
     const item = byId.get(ri.saleItemId);
-    if (!item) throw new NotFoundError(msg("Sale item not found."));
+    if (!item) throw new NotFoundError(msg("This item isn't on the bill."));
     if (ri.qty > item.qty - item.returnedQty) throw new ConflictError(msg("Only {n} of {sku} can still be returned.")).with({ n: item.qty - item.returnedQty, sku: item.sku });
     const lineValue = divRound(toMinor(item.lineTotal) * BigInt(ri.qty), BigInt(item.qty));
     total += lineValue;
@@ -439,7 +439,7 @@ export async function getSaleDetail(tx: Executor, ctx: ServiceContext, id: strin
     .leftJoin(users, eq(users.id, sales.createdBy))
     .innerJoin(warehouses, eq(warehouses.id, sales.warehouseId))
     .where(and(eq(sales.tenantId, ctx.tenantId), eq(sales.id, id)));
-  if (!row) throw new NotFoundError(msg("Sale not found."));
+  if (!row) throw new NotFoundError(msg("We couldn't find this bill."));
   if (ctx.allowedBranchIds && !ctx.allowedBranchIds.includes(row.sale.branchId)) throw new ForbiddenError();
   const items = await tx.select().from(saleItems).where(eq(saleItems.saleId, id));
   const payments = await tx

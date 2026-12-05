@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronDown, LifeBuoy, MessageCircle, MessageCircleQuestion, Phone, X } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { msg } from "@/i18n/msg";
 import { telHref, whatsappHref } from "@/lib/phone";
+import { cn } from "@/lib/text";
+import { Dialog } from "@/components/ui/dialog";
 
 /** Short answers to what people ask most, each with a button that takes them there. */
 const HOW_TO: { q: string; a: string; href: string; go: string; permission?: string }[] = [
@@ -17,7 +19,7 @@ const HOW_TO: { q: string; a: string; href: string; go: string; permission?: str
   { q: msg("How do I add a staff member?"), a: msg("Open Settings, then Team, and type their email. They get a link to join."), href: "/settings/team", go: msg("Open Team"), permission: "team.manage" },
 ];
 
-export function HelpButton({ permissions, whatsapp, phone }: { permissions: string[]; whatsapp?: string; phone?: string }) {
+export function HelpButton({ permissions, whatsapp, phone, inline = false }: { permissions: string[]; whatsapp?: string; phone?: string; inline?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const allowed = new Set(permissions);
@@ -25,25 +27,19 @@ export function HelpButton({ permissions, whatsapp, phone }: { permissions: stri
   const tel = telHref(phone);
   const tips = HOW_TO.filter((h) => !h.permission || allowed.has(h.permission));
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
   return (
     <>
       <button
-        onClick={() => setOpen(true)}
-        className="no-print fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] end-3 z-30 flex h-12 items-center gap-2 rounded-full border border-border bg-ink px-4 text-[15px] font-medium text-ink-fg shadow-pop lg:bottom-6 lg:end-6"
+        type="button"
+        onClick={(e) => { e.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
+        className={cn("no-print flex shrink-0 items-center gap-2 border border-border bg-ink text-[15px] font-medium text-ink-fg", inline ? "h-11 rounded-sm px-3" : "fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] end-3 z-30 h-12 rounded-full px-4 shadow-pop lg:bottom-6 lg:end-6")}
         aria-haspopup="dialog"
+        aria-expanded={open}
       >
         <LifeBuoy className="h-5 w-5" /> {t("Help")}
       </button>
       {open ? (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={t("Help")}>
-          <div className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
+        <Dialog label={t("Help")} onClose={() => setOpen(false)}>
           <div className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-2xl bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-pop sm:inset-x-auto sm:end-6 sm:bottom-6 sm:w-[26rem] sm:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold">{t("Need help?")}</h2>
@@ -89,7 +85,7 @@ export function HelpButton({ permissions, whatsapp, phone }: { permissions: stri
               </div>
             ) : null}
           </div>
-        </div>
+        </Dialog>
       ) : null}
     </>
   );

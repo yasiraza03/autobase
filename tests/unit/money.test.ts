@@ -29,6 +29,16 @@ describe("money", () => {
     expect(formatMoneyCompact("1250000")).toBe("Rs 1250K");
     expect(formatMoneyCompact("12500000")).toBe("Rs 12.5M");
   });
+
+  it("displays weighted-average unit costs and rounds fractional paisa exactly", () => {
+    expect(formatMoney("4000.0000")).toBe("Rs 4,000.00");
+    expect(formatMoney("0.0050")).toBe("Rs 0.01");
+    expect(formatMoney("-0.0050")).toBe("−Rs 0.01");
+    expect(formatMoney("1,234.5678")).toBe("Rs 1,234.57");
+    expect(formatMoney("999999999999.9950")).toBe("Rs 1,000,000,000,000.00");
+    expect(formatMoneyCompact("1250000.0000")).toBe("Rs 1250K");
+    expect(() => toMinor("4000.0000")).toThrow();
+  });
 });
 
 describe("priceLines", () => {

@@ -21,4 +21,14 @@ export const errors: Record<string, string> = {
   "Ask the business owner or an admin to change your role in Settings → Team if you need access.": "اگر رسائی چاہیے تو کاروبار کے مالک یا ایڈمن سے کہیں کہ سیٹنگز ← ٹیم میں آپ کا کردار بدل دیں۔",
   "Back": "واپس",
   "Email sending isn't set up on this server yet, so we couldn't send the email. Please contact the person who runs this Autobase.": "اس سرور پر ابھی ای میل بھیجنے کی سیٹنگ نہیں ہوئی، اس لیے ای میل نہیں جا سکی۔ اس Autobase کو چلانے والے شخص سے رابطہ کریں۔",
+
+  // Everyday wording used in the shop screens.
+  "Please check what you entered and try again.": "جو لکھا ہے اسے دیکھ کر دوبارہ کوشش کریں۔",
+  "You don't have permission to do this. Ask the shop owner if you need it.": "آپ کو یہ کرنے کی اجازت نہیں۔ ضرورت ہو تو دکان کے مالک سے کہیں۔",
+  "We couldn't find that. It may have been removed.": "یہ نہیں ملا۔ شاید ہٹا دیا گیا ہو۔",
+  "Too many attempts. Please wait a few minutes, then try again.": "بہت کوششیں ہو گئیں۔ چند منٹ رک کر دوبارہ کوشش کریں۔",
+  "Sorry, something went wrong, so nothing was saved. Please try again. (Ref: {ref})": "معذرت، کچھ مسئلہ ہو گیا، اس لیے کچھ محفوظ نہیں ہوا۔ دوبارہ کوشش کریں۔ (حوالہ: {ref})",
+  "Sorry, something went wrong. Please try again. (Ref: {ref})": "معذرت، کچھ مسئلہ ہو گیا۔ دوبارہ کوشش کریں۔ (حوالہ: {ref})",
+  "This request was blocked for safety. Please reload the page and try again.": "حفاظت کے لیے یہ درخواست روک دی گئی۔ صفحہ دوبارہ کھول کر کوشش کریں۔",
+  "We couldn't send the email because email isn't set up yet. Please tell the person who set up Autobase for you.": "ای میل کی سیٹنگ ابھی نہیں ہوئی، اس لیے ای میل نہیں بھیج سکے۔ جس نے آپ کے لیے Autobase بنایا ہے اسے بتائیں۔",
 };

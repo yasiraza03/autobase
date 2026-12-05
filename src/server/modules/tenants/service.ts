@@ -270,6 +270,7 @@ export async function changeMemberRole(tx: Tx, ctx: ServiceContext, memberId: st
   const [m] = await tx.select().from(tenantUsers).where(and(eq(tenantUsers.tenantId, ctx.tenantId), eq(tenantUsers.id, memberId)));
   if (!m) throw new NotFoundError(msg("Member not found."));
   if (m.userId === ctx.userId) throw new ConflictError(msg("You cannot change your own role."));
+  if (!assignableRoles(ctx.role).includes(m.role)) throw new ForbiddenError(msg("Only an owner can manage another owner or admin."));
   if (m.role === "owner" && ctx.role !== "owner") throw new ForbiddenError(msg("Only an owner can change another owner's role."));
   if (m.role === "owner") {
     const [{ n }] = await tx
@@ -287,6 +288,7 @@ export async function setMemberStatus(tx: Tx, ctx: ServiceContext, memberId: str
   const [m] = await tx.select().from(tenantUsers).where(and(eq(tenantUsers.tenantId, ctx.tenantId), eq(tenantUsers.id, memberId)));
   if (!m) throw new NotFoundError(msg("Member not found."));
   if (m.userId === ctx.userId) throw new ConflictError(msg("You cannot disable yourself."));
+  if (!assignableRoles(ctx.role).includes(m.role)) throw new ForbiddenError(msg("Only an owner can manage another owner or admin."));
   if (m.role === "owner" && ctx.role !== "owner") throw new ForbiddenError(msg("Only an owner can disable an owner."));
   await tx.update(tenantUsers).set({ status }).where(eq(tenantUsers.id, memberId));
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: `team.member_${status}`, entityType: "tenant_user", entityId: memberId });

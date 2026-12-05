@@ -1,14 +1,11 @@
-import { notFound, redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
-import { pageData } from "@/server/page-data";
-import { goodsReceipts } from "@/db/schema";
+import { redirect } from "next/navigation";
 import { requireTenant } from "@/server/context";
+import { pageData } from "@/server/page-data";
+import { getRecord } from "@/server/modules/manage/service";
 
-/** Goods receipts are shown on their purchase order. */
-export default async function ReceiptRedirect({ params }: PageProps<"/purchases/receipts/[id]">) {
+export default async function ReceiptPage({ params }: PageProps<"/purchases/receipts/[id]">) {
   const ctx = await requireTenant("purchases.view");
   const { id } = await params;
-  const [r] = await pageData(ctx, (tx) => tx.select({ po: goodsReceipts.purchaseOrderId }).from(goodsReceipts).where(and(eq(goodsReceipts.tenantId, ctx.tenantId), eq(goodsReceipts.id, id))));
-  if (!r) notFound();
-  redirect(`/purchases/${r.po}`);
+  await pageData(ctx, (tx) => getRecord(tx, ctx, "restock", id, false));
+  redirect(`/manage/restock?id=${id}`);
 }

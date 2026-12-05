@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, Building2, Car, ClipboardCheck, Home, MessageCircleQuestion, Package, ReceiptText, Settings, ShoppingCart, Truck, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { BarChart3, Boxes, Building2, Car, ClipboardCheck, Home, MessageCircleQuestion, Package, PackagePlus, ReceiptText, Settings, ShoppingCart, Store, Truck, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import type { Permission } from "@/server/permissions";
 import { msg } from "@/i18n/msg";
 
@@ -25,6 +25,7 @@ export const NAV: NavSection[] = [
   {
     label: msg("Buying stock"),
     items: [
+      { href: "/manage/restock", label: msg("Restock"), icon: PackagePlus, permission: "purchases.view", keywords: "restock delivery receive maal aya stock kharidari" },
       { href: "/purchases", label: msg("Purchases"), icon: Truck, permission: "purchases.view", keywords: "purchase orders kharidari maal mangwana receive" },
       { href: "/suppliers", label: msg("Suppliers"), icon: Building2, permission: "suppliers.view", keywords: "suppliers vendors dealer payables" },
     ],
@@ -32,6 +33,7 @@ export const NAV: NavSection[] = [
   {
     label: msg("More tools"),
     items: [
+      { href: "/manage", label: msg("Manage shop"), icon: Store, keywords: "manage edit delete archive restore crud records admin control ikhtiyar" },
       { href: "/inventory", label: msg("Stock count & moves"), icon: Boxes, permission: "inventory.view", keywords: "inventory stock ginti count transfer warehouse godown" },
       { href: "/parts", label: msg("Find a part"), icon: Wrench, permission: "catalog.view", keywords: "parts purza fitment compatibility vehicle part number oem" },
       { href: "/parts/vehicles", label: msg("Vehicles"), icon: Car, permission: "catalog.view", keywords: "vehicles gari gaari bike make model" },

@@ -150,4 +150,8 @@ export const inventory: Record<string, string> = {
   "Stock count not found.": "اسٹاک گنتی نہیں ملی۔",
   "This count has already been posted.": "یہ گنتی پہلے ہی درج ہو چکی ہے۔",
   "Counted quantities must be whole numbers ≥ 0.": "گنی گئی تعداد 0 یا اس سے زیادہ پورا عدد ہونی چاہیے۔",
+
+  // Everyday wording used in the shop screens.
+  "Qty sold": "کتنے بکے",
+  "Pieces": "عدد",
 };

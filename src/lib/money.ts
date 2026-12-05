@@ -66,9 +66,22 @@ export function minMinor(a: Minor, b: Minor): Minor {
   return a < b ? a : b;
 }
 
-/** Display formatting, e.g. "Rs 12,500.00". Accepts NUMERIC strings or minor units. */
+/** Database unit costs retain fractional paisa. Round those only at the display boundary. */
+function displayMinor(value: string | Minor | null | undefined): Minor {
+  if (typeof value === "bigint") return value;
+  if (value === null || value === undefined || value === "") return BigInt(0);
+  const raw = value.trim().replace(/,/g, "");
+  const match = /^(-?)(\d{1,18})(?:\.(\d{1,20}))?$/.exec(raw);
+  if (!match) throw new Error(`Invalid money amount: ${String(value)}`);
+  const fraction = match[3] ?? "";
+  const scale = BigInt(10) ** BigInt(fraction.length);
+  const exact = BigInt(match[2]) * scale + BigInt(fraction || "0");
+  return divRound((match[1] ? -exact : exact) * BigInt(100), scale);
+}
+
+/** Display formatting, e.g. "Rs 12,500.00". Accepts database decimals or minor units. */
 export function formatMoney(value: string | Minor | null | undefined, currency = "PKR"): string {
-  const minor = typeof value === "bigint" ? value : toMinor(value ?? "0");
+  const minor = displayMinor(value);
   const str = fromMinor(minor);
   const negative = str.startsWith("-");
   const [whole, frac] = (negative ? str.slice(1) : str).split(".");
@@ -85,7 +98,7 @@ export function formatRupees(value: string | Minor | null | undefined, currency 
 
 /** Compact display for KPI tiles: "Rs 1.25M", "Rs 12.5K". */
 export function formatMoneyCompact(value: string | Minor | null | undefined, currency = "PKR"): string {
-  const minor = typeof value === "bigint" ? value : toMinor(value ?? "0");
+  const minor = displayMinor(value);
   const symbol = currency === "PKR" ? "Rs" : currency;
   const negative = minor < BigInt(0);
   const abs = negative ? -minor : minor;

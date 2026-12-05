@@ -99,4 +99,11 @@ export const dashboard: Record<string, string> = {
   "Add a customer or workshop": "گاہک یا ورکشاپ شامل کریں",
   "Invite a team member": "ٹیم ممبر کو مدعو کریں",
   "Make your first sale": "اپنی پہلی فروخت کریں",
+
+  // Everyday wording used in the shop screens.
+  "This month": "اس مہینے",
+  "Pick dates": "تاریخیں چنیں",
+  "Same as the days before": "پچھلے دنوں جتنا ہی",
+  "Nothing in the days before": "پچھلے دنوں میں کچھ نہیں تھا",
+  "vs the days before": "پچھلے دنوں کے مقابلے میں",
 };

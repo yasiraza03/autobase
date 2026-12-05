@@ -37,7 +37,7 @@ export async function runAction<T>(fn: () => Promise<{ message?: string; data?: 
     }
     const ref = crypto.randomUUID().slice(0, 8);
     log("error", "action_failed", { ref, error: err });
-    return { ok: false, message: t("Something went wrong. Nothing was saved. (ref {ref})", { ref }), at: Date.now() };
+    return { ok: false, message: t("Sorry, something went wrong, so nothing was saved. Please try again. (Ref: {ref})", { ref }), at: Date.now() };
   }
 }
 

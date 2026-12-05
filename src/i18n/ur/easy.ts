@@ -4,6 +4,15 @@
  * speak in shops (بل، سٹاک، ادھار، واٹس ایپ), not formal or literary Urdu.
  */
 export const easy: Record<string, string> = {
+  "We couldn't send your question. Your words are still here. Please try again.": "سوال نہیں بھیج سکے۔ آپ کے لکھے ہوئے الفاظ موجود ہیں۔ دوبارہ کوشش کریں۔",
+  "We couldn't finish saving. Your bill is still here. Check Sales not sent yet, then try again.": "محفوظ کرنے کا کام مکمل نہیں ہو سکا۔ آپ کا بل موجود ہے۔ پہلے «ابھی نہ بھیجی گئی فروخت» دیکھیں، پھر دوبارہ کوشش کریں۔",
+  "Items on this bill": "اس بل کا سامان",
+  "Each {amount}": "ایک کی قیمت {amount}",
+  "Change price or discount": "قیمت یا رعایت بدلیں",
+  "Check the price, discount and payment amounts. Use numbers like 1500.": "قیمت، رعایت اور ادائیگی کی رقم دیکھ لیں۔ ہندسے لکھیں، جیسے 1500۔",
+  "All on udhaar": "سارا ادھار پر",
+  "Customer name or phone (for udhaar)": "گاہک کا نام یا فون (ادھار کے لیے)",
+  "Sold by {name}": "بیچنے والے: {name}",
   // Navigation
   "Home": "ہوم",
   "Sell": "بیچیں",
@@ -18,6 +27,23 @@ export const easy: Record<string, string> = {
   "More": "مزید",
   "Close menu": "مینیو بند کریں",
   "Close": "بند کریں",
+
+  // Header, menus, search
+  "Shop": "دکان",
+  "Show full menu": "پورا مینیو دکھائیں",
+  "Make menu smaller": "مینیو چھوٹا کریں",
+  "Smaller menu": "چھوٹا مینیو",
+  "Sample shop for trying Autobase. The data is made up, and part fittings here are not confirmed.": "آٹوبیس آزمانے کے لیے نمونے کی دکان۔ یہاں کا ڈیٹا فرضی ہے، اور پرزوں کی فٹنگ پکی نہیں۔",
+  "Switch shop": "دکان بدلیں",
+  "Password & signed-in devices": "پاس ورڈ اور سائن اِن ڈیوائسز",
+  "Search items, part numbers, customers, bills…": "سامان، پارٹ نمبر، گاہک، بل ڈھونڈیں…",
+  "Search items, customers, bills…": "سامان، گاہک، بل ڈھونڈیں…",
+  "Add many items from a file": "فائل سے بہت سا سامان ایک ساتھ ڈالیں",
+  "Correct stock": "سٹاک درست کریں",
+  "Move stock": "سٹاک دوسری جگہ بھیجیں",
+  "New order to supplier": "سپلائر کو نیا آرڈر",
+  "Add part fitting": "پرزے کی فٹنگ ڈالیں",
+  "Add staff member": "ملازم شامل کریں",
 
   // Help
   "Help": "مدد",

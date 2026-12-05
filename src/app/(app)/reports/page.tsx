@@ -43,7 +43,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
   const tz = ctx.settings.timezone;
   const reports = visibleReports(ctx);
   const def = reports.find((r) => r.key === sp.report) ?? reports[0];
-  if (!def) return <EmptyState icon={BarChart3} title={t("No reports available")} description={t("Your role doesn't include any reports.")} />;
+  if (!def) return <EmptyState icon={BarChart3} title={t("No reports available")} description={t("Your role can't see reports. Ask the shop owner.")} />;
   const { params, range } = readRange(sp, tz);
   const r = { ...rangeToInstants(range, tz), tz };
   const optValue = def.options ? (typeof sp[def.options.name] === "string" ? (sp[def.options.name] as string) : def.options.default) : "";
@@ -59,7 +59,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
     <div>
       <PageHeader
         title={t("Reports")}
-        description={t("Operational reports from your sales, stock and subledgers. Figures are management numbers, not audited accounts.")}
+        description={t("See how your shop is doing. These numbers help you run the shop. They are not official accounts.")}
         actions={def.ranged ? <RangePicker path="/reports" params={params} range={range} extra={keep} /> : null}
       />
       <div className="grid gap-6 lg:grid-cols-[13rem_1fr]">
@@ -82,7 +82,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
         <div className="min-w-0 space-y-6">
           {data.series ? (
             <Card>
-              <CardHeader title={t("Daily trend")} description={rangeLabel(t, range)} />
+              <CardHeader title={t("Day by day")} description={rangeLabel(t, range)} />
               <CardBody><DailyChart data={data.series} showProfit /></CardBody>
             </Card>
           ) : null}
@@ -103,9 +103,9 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
                 </div>
               }
             />
-            {data.rows.length === 0 ? <EmptyState icon={BarChart3} title={t("Nothing to show")} description={def.ranged ? t("No data for this period. Try a wider date range.") : t("No data yet.")} /> : (
+            {data.rows.length === 0 ? <EmptyState icon={BarChart3} title={t("Nothing to show")} description={def.ranged ? t("Nothing in these dates. Try more days.") : t("Nothing here yet.")} /> : (
               <Table>
-                <THead><tr>{columns.map((c) => <Th key={c.key} className={numeric(c) ? "text-end" : undefined}>{t(c.label)}</Th>)}</tr></THead>
+                <THead><Tr>{columns.map((c) => <Th key={c.key} className={numeric(c) ? "text-end" : undefined}>{t(c.label)}</Th>)}</Tr></THead>
                 <TBody>
                   {data.rows.map((row, i) => (
                     <Tr key={i}>{columns.map((c) => <Td key={c.key} className={numeric(c) ? "text-end" : undefined}><Cell c={c} r={row} tz={tz} t={t} /></Td>)}</Tr>
@@ -113,13 +113,13 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
                 </TBody>
                 {Object.keys(totals).length ? (
                   <tfoot>
-                    <tr className="border-t-2 border-border-strong bg-surface-2 font-semibold">
+                    <Tr className="border-t-2 border-border-strong bg-surface-2 font-semibold">
                       {columns.map((c, i) => (
                         <td key={c.key} className={cn("px-4 py-2.5 text-sm", numeric(c) && "text-end")}>
                           {c.key in totals ? (c.kind === "money" ? <Money value={totals[c.key]} /> : <span className="tabular">{Number(totals[c.key]).toLocaleString("en-PK")}</span>) : i === 0 ? t("Total ({n})", { n: data.rows.length }) : null}
                         </td>
                       ))}
-                    </tr>
+                    </Tr>
                   </tfoot>
                 ) : null}
               </Table>

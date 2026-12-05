@@ -19,7 +19,7 @@ export default async function EditCustomerPage({ params }: PageProps<"/customers
   const c = await pageData(ctx, (tx) => getCustomer(tx, ctx, id));
   return (
     <div className="max-w-3xl">
-      <PageHeader crumbs={[{ href: "/customers", label: t("Customers") }, { href: `/customers/${c.id}`, label: c.name }, { label: t("Edit") }]} title={t("Edit customer")} description={t("Opening balance can't be changed here — record a payment or adjustment instead.")} />
+      <PageHeader crumbs={[{ href: "/customers", label: t("Customers") }, { href: `/customers/${c.id}`, label: c.name }, { label: t("Edit") }]} title={t("Edit customer")} description={t("Old udhaar can't be changed here. To lower what they owe, use Take payment.")} />
       <Card><CardBody><PartyForm kind="customer" action={saveCustomerAction} values={c} /></CardBody></Card>
     </div>
   );

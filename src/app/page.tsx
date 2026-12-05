@@ -16,8 +16,8 @@ import { getSession } from "@/server/context";
 export async function generateMetadata() {
   const t = await getT();
   return {
-    title: t("Autobase: the right part, every time. For car and bike parts shops"),
-    description: t("Find the part that fits the customer's Civic, City or CG125, sell it in seconds, and know your stock, udhaar and profit. Built for spare-parts shops in Pakistan."),
+    title: t("Autobase: the easy app for car and bike parts shops"),
+    description: t("Know today's sale, track udhaar, see what's running out and find the right part for any Honda, Suzuki or Toyota. In Urdu or English, on your phone, even without internet."),
   };
 }
 
@@ -38,40 +38,40 @@ const PAINS = [
   { title: msg("Five names for one part"), body: msg("“Brake pad”, “pad set”, “بریک پیڈ”, a Honda number, a local number. Your notebook only knows one.") },
   { title: msg("Stock that doesn't add up"), body: msg("The register says six, the shelf says two, and nobody knows why.") },
   { title: msg("Udhaar in a diary"), body: msg("Who owes what, and since when, lives in someone's memory.") },
-  { title: msg("Load-shedding stops the counter"), body: msg("Online-only software can't sell a spark plug without internet.") },
+  { title: msg("Load-shedding stops the counter"), body: msg("Most shop apps stop when the internet goes. You can't sell even a spark plug.") },
 ];
 
 const BUSINESSES = [
-  { icon: Bike, name: msg("Bike parts shops"), use: msg("CG125, CD70 and every other bike: fast counter sales, clutch, brake and cable parts, mechanic udhaar.") },
-  { icon: Car, name: msg("Car parts dealers"), use: msg("Civic, City, Corolla and more: genuine and aftermarket side by side, with what really fits.") },
-  { icon: Warehouse, name: msg("Wholesalers"), use: msg("Supplier orders, real buying costs, price changes and customer statements.") },
-  { icon: Wrench, name: msg("Workshop counters"), use: msg("Parts by vehicle, job sales on credit, and returns of unused parts.") },
-  { icon: Building2, name: msg("Shops with branches"), use: msg("Stock at every branch, transfers between them, and one set of reports.") },
+  { icon: Bike, name: msg("Bike parts shops"), use: msg("CD70, CG125 and every other bike. Quick counter sales, clutch, brake and cable parts, and mechanic udhaar.") },
+  { icon: Car, name: msg("Car parts dealers"), use: msg("Civic, City, Mehran, Corolla and more. Genuine and other brands side by side, and what really fits.") },
+  { icon: Warehouse, name: msg("Wholesalers"), use: msg("Supplier orders, real buying cost, price changes and customer accounts.") },
+  { icon: Wrench, name: msg("Workshop counters"), use: msg("Parts by vehicle, sales on udhaar, and returns of unused parts.") },
+  { icon: Building2, name: msg("Shops with branches"), use: msg("See stock at every branch, move it between branches, and get one set of reports.") },
 ];
 
-const HERO_PILLS = [msg("Works without internet"), msg("Search in Urdu or English"), msg("Udhaar built in"), msg("All branches, one app")];
+const HERO_PILLS = [msg("Works without internet"), msg("Search in Urdu or English"), msg("Udhaar reminders on WhatsApp"), msg("Works on your phone")];
 
 const STEPS = [
   { title: msg("Create your shop"), body: msg("Your name, city and phone. Takes a minute.") },
-  { title: msg("Add your branch and payment methods"), body: msg("Cash, card, bank transfer or wallet: whatever you take.") },
-  { title: msg("Add your products"), body: msg("One by one, or bring them in from a spreadsheet.") },
-  { title: msg("Start selling"), body: msg("Your first sale, receipt and all. Invite your staff when you're ready.") },
+  { title: msg("Add your branch and how you get paid"), body: msg("Cash, card, bank transfer or mobile wallet. Whatever you take.") },
+  { title: msg("Add your items"), body: msg("One by one, or all at once from Excel.") },
+  { title: msg("Start selling"), body: msg("Make your first sale and give the bill. Add your staff when you're ready.") },
 ];
 
 const SAFE = [
-  { k: msg("Your data is only yours"), v: msg("Every shop's data is kept separate inside the database itself, so one shop can never see another's.") },
-  { k: msg("Nothing gets quietly changed"), v: msg("Stock and money only move by new entries. Mistakes are corrected openly, never erased.") },
-  { k: msg("You can see who did what"), v: msg("Voids, price changes, exports and staff changes are recorded with the name and time.") },
-  { k: msg("No guessing on fitment"), v: msg("Unchecked parts are clearly marked. Only fits your shop has checked show as checked.") },
-  { k: msg("Your records, your export"), v: msg("Download your reports as spreadsheets whenever you want.") },
+  { k: msg("Your data is only yours"), v: msg("Each shop's data is kept apart. No other shop can ever see yours.") },
+  { k: msg("Nothing gets quietly changed"), v: msg("Stock and money change only by a new entry. Mistakes are fixed openly, never erased.") },
+  { k: msg("You can see who did what"), v: msg("Cancelled bills, price changes, downloads and staff changes are saved with name and time.") },
+  { k: msg("No guessing on what fits"), v: msg("Parts nobody has checked are clearly marked. Only fits your shop checked show as confirmed.") },
+  { k: msg("Take your records anytime"), v: msg("Download your reports and open them in Excel.") },
 ];
 
 const FAQ = [
-  { q: msg("Do I need internet to sell?"), a: msg("Not at the counter. If the connection drops, keep selling: sales are saved on the device and sent when you're back online. If one can't be accepted (for example, the stock ran out meanwhile), it stays on the screen for you to sort out. It is never silently dropped. Reports, buying and settings need a connection.") },
-  { q: msg("Can my staff search in Urdu or Roman Urdu?"), a: msg("Yes. Vehicles and parts can have other names, in English, Urdu or Roman Urdu, so “civic 2001”, “cat eye” and “سوک” all find the same car.") },
-  { q: msg("Is it for cars or bikes?"), a: msg("Both, plus rickshaws, commercial vehicles and tractors. A shop that sells Civic parts and CG125 parts uses the same app.") },
-  { q: msg("How does it know a part fits?"), a: msg("Your shop records it, ideally with proof such as the customer's old part or the vehicle details. Until then it shows as “not checked yet”, never as a confirmed fit.") },
-  { q: msg("Can I give credit (udhaar)?"), a: msg("Yes. Sell on credit, take part payments, keep a running statement for every customer and supplier, and see how long each balance has been pending.") },
+  { q: msg("Do I need internet to sell?"), a: msg("Not at the counter. If the internet goes, keep selling. Sales are saved on your phone or computer and sent when it's back. If a sale can't go through (say, the stock ran out meanwhile), it stays on screen for you to sort out. It never just disappears. Reports, purchases and settings need internet.") },
+  { q: msg("Can my staff search in Urdu or Roman Urdu?"), a: msg("Yes. Give vehicles and parts other names in English, Urdu or Roman Urdu. Then “civic 2001”, “cat eye” and “سوک” all find the same car.") },
+  { q: msg("Is it for cars or bikes?"), a: msg("Both. Also rickshaws, trucks and tractors. CD70, CG125, Civic or Mehran parts, all in one app.") },
+  { q: msg("How does it know a part fits?"), a: msg("Your shop marks it, best with proof like the customer's old part or the vehicle details. Until then it shows “not checked yet”, never as a confirmed fit.") },
+  { q: msg("Can I give credit (udhaar)?"), a: msg("Yes. Sell on udhaar and take payment bit by bit. See each customer's and supplier's account, how long it's been unpaid, and send a reminder on WhatsApp.") },
   { q: msg("Will my cashier see my buying prices?"), a: msg("No. Each person gets a role. Cashiers can sell and take payments but can't see your costs or profit.") },
 ];
 
@@ -106,7 +106,7 @@ export default async function Home() {
               <span className="block text-muted">{t("Every time.")}</span>
             </h1>
             <p className="mt-6 max-w-[520px] text-[18px] leading-relaxed text-muted motion-safe:animate-[ab-reveal_700ms_160ms_var(--ease-precise)_both]">
-              {t("A customer walks in with a 2001 Civic and asks for brake pads. Autobase shows you the pads that fit, how many are on your shelf, and rings up the sale, in seconds.")}
+              {t("Know today's sale, who owes you, and what's running out. Find the right part for a CD70, CG125, Civic or City in seconds. In Urdu or English, on your phone.")}
             </p>
             <div className="mt-8 flex flex-wrap gap-3 motion-safe:animate-[ab-reveal_700ms_240ms_var(--ease-precise)_both]">
               <ButtonLink href="/register" variant="primary" size="lg">{t("Set up your shop")} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></ButtonLink>
@@ -119,7 +119,7 @@ export default async function Home() {
           {/* 2 · TRY IT */}
           <section id="how" className="scroll-mt-20 py-20 md:py-28" aria-labelledby="how-h">
             <SectionHead id="how-h" kicker={t("How it works")} title={t("From “brake pad chahiye” to sold.")}>
-              {t("Your customer says it their way. Autobase works out the vehicle, shows the parts that fit, and tells you what's on the shelf.")}
+              {t("Type what the customer says. Autobase finds the vehicle, the parts that fit, and how many you have.")}
             </SectionHead>
             <div className="reveal mt-12 rounded-xl border border-border bg-surface p-5 md:p-8">
               <FitmentChain />
@@ -129,7 +129,7 @@ export default async function Home() {
           {/* 3 · PERKS */}
           <section id="perks" className="scroll-mt-20 py-20 md:py-28" aria-labelledby="perks-h">
             <SectionHead id="perks-h" kicker={t("What you get")} title={t("Less guessing. More selling.")}>
-              {t("Everything a parts counter needs, explained in plain words.")}
+              {t("Everything a parts shop needs, every day.")}
             </SectionHead>
             <div className="mt-12">
               <Perks />
@@ -159,7 +159,7 @@ export default async function Home() {
           {/* 5 · ONE APP */}
           <section id="os" className="scroll-mt-20 py-20 md:py-28" aria-labelledby="os-h">
             <SectionHead id="os-h" kicker={t("One app")} title={t("Your whole shop, in one place.")}>
-              {t("When you make a sale, your stock, cash and the customer's balance all update together, so your reports always match the counter.")}
+              {t("Make a sale and your stock, cash and udhaar update by themselves. Your reports always match the counter.")}
             </SectionHead>
             <div className="reveal mt-12">
               <OsSchematic />
@@ -198,7 +198,7 @@ export default async function Home() {
           <section id="trust" className="scroll-mt-20 py-20 md:py-28" aria-labelledby="trust-h">
             <div className="grid gap-10 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
               <SectionHead id="trust-h" kicker={t("Your data, safe")} title={t("Built to be trusted.")}>
-                {t("No badges or certificates we don't have. Just how it works.")}
+                {t("No badges we haven't earned. Just how we keep your data safe.")}
               </SectionHead>
               <dl>
                 {SAFE.map((x) => (
@@ -233,7 +233,7 @@ export default async function Home() {
           <div className="mx-auto grid max-w-[1280px] gap-10 px-5 py-24 md:grid-cols-[1.4fr_1fr] md:px-10 md:py-32">
             <h2 id="cta-h" className="font-display text-[clamp(36px,6vw,84px)] font-bold leading-[0.95]">{t("Your shop, sorted.")}</h2>
             <div className="flex flex-col justify-end gap-6">
-              <p className="text-[18px] leading-relaxed opacity-75">{t("Set up your shop, add your products and make your first sale today. Whether it's Civic parts, CG125 parts or both.")}</p>
+              <p className="text-[18px] leading-relaxed opacity-75">{t("Set up your shop, add your items and make your first sale today. Bike parts, car parts, or both.")}</p>
               <div className="flex flex-wrap gap-3">
                 <ButtonLink href="/register" variant="primary" size="lg">{t("Set up your shop")} <ArrowRight className="h-4 w-4 rtl:-scale-x-100" /></ButtonLink>
                 <Link href="/login" className="inline-flex h-11 items-center gap-1.5 rounded-sm border border-current/25 px-5 text-[15px] font-medium transition-colors hover:border-current/60">{t("Sign in")} <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
@@ -262,7 +262,7 @@ export default async function Home() {
         </div>
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-4 text-[12.5px] text-subtle md:px-10">
           <span dir="ltr">© {new Date().getFullYear()} Autobase</span>
-          <span>{t("Honda, Civic, City and CG125 are trademarks of their owners, used here only to name vehicles.")}</span>
+          <span>{t("Honda, Suzuki, Toyota and their model names are trademarks of their owners, used here only to name vehicles.")}</span>
         </div>
       </footer>
     </div>

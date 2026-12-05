@@ -19,14 +19,14 @@ const Row = ({ l, r, tone }: { l: ReactNode; r: ReactNode; tone?: "warn" | "ok" 
 const perks = (t: T): Perk[] => [
   {
     title: t("Never sell the wrong part"),
-    body: t("Every part shows whether it really fits the customer's car or bike. Checked fits look different from guesses, so a new salesman can sell like your most experienced one."),
+    body: t("See if a part really fits the customer's bike or car. Checked parts are clearly marked, so even a new salesman sells the right one."),
     wide: true,
     visual: (
       <div className="space-y-2">
         {[
           { n: t("Brake pads · Genuine Honda"), s: t("Fits your 2001 Civic"), ok: true },
-          { n: t("Brake pads · Aftermarket A"), s: t("Fits · checked by your shop"), ok: true },
-          { n: t("Brake pads · Aftermarket B"), s: t("Not checked yet"), ok: false },
+          { n: t("Brake pads · Other brand A"), s: t("Fits · checked by your shop"), ok: true },
+          { n: t("Brake pads · Other brand B"), s: t("Not checked yet"), ok: false },
         ].map((x) => (
           <div key={x.n} className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface px-3 py-2.5">
             <span className="text-[13.5px] font-medium">{x.n}</span>
@@ -53,21 +53,21 @@ const perks = (t: T): Perk[] => [
   },
   {
     title: t("Keep selling when the light goes"),
-    body: t("No internet, no problem at the counter. Sales are saved on the device and sent once you're back online. Nothing gets lost."),
+    body: t("No internet? Keep selling. Sales are saved on your phone or computer and sent when the internet is back."),
     visual: (
       <div className="space-y-2">
         <div className="flex items-center gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-[13.5px] text-warning">
-          <CloudOff className="h-4 w-4" aria-hidden /> {t("Offline · still selling")}
+          <CloudOff className="h-4 w-4" aria-hidden /> {t("No internet · still selling")}
         </div>
         <div className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-[13.5px] text-muted">
-          <RefreshCw className="h-4 w-4" aria-hidden /> {t("{n} sales saved, will sync", { n: 3 })}
+          <RefreshCw className="h-4 w-4" aria-hidden /> {t("{n} sales saved, will send later", { n: 3 })}
         </div>
       </div>
     ),
   },
   {
     title: t("Know exactly who owes you"),
-    body: t("Udhaar for mechanics and workshops, with balances, statements and how long each payment has been pending. No more diaries."),
+    body: t("See who owes you, how much and since when. Send a payment reminder on WhatsApp in one tap. No more diaries."),
     visual: (
       <div className="rounded-md border border-border bg-surface px-3 py-1">
         <Row l="Khan Autos" r={t("Rs {amount} · {n} days", { amount: "18,500", n: 32 })} tone="warn" />
@@ -77,8 +77,8 @@ const perks = (t: T): Perk[] => [
     ),
   },
   {
-    title: t("Reorder before you run out"),
-    body: t("See what's running low and turn it into a supplier order in a few taps. Fast-moving Civic and CG125 parts stay on the shelf."),
+    title: t("Know what's running out"),
+    body: t("See what's running low and order it from your supplier in a few taps. Your fast-selling CD70, CG125 and Civic parts stay on the shelf."),
     visual: (
       <div className="rounded-md border border-border bg-surface px-3 py-1">
         <Row l={t("Civic brake pads")} r={t("{n} left", { n: 2 })} tone="warn" />
@@ -88,8 +88,8 @@ const perks = (t: T): Perk[] => [
     ),
   },
   {
-    title: t("See today's profit, today"),
-    body: t("Sales, profit and cash for the day, ready at closing time. Every number shows how it was worked out."),
+    title: t("Know today's sale and profit"),
+    body: t("Today's sales, profit and cash, ready at closing time. Every number shows how it was worked out."),
     visual: (
       <div>
         <div className="text-[12.5px] text-subtle">{t("Profit today")}</div>
@@ -100,7 +100,7 @@ const perks = (t: T): Perk[] => [
   },
   {
     title: t("All your branches, one screen"),
-    body: t("Stock at every shop and godown, transfers between them, and one set of reports."),
+    body: t("See stock at every shop and godown, move it between them, and get one set of reports."),
     visual: (
       <div className="rounded-md border border-border bg-surface px-3 py-1">
         <Row l={t("Main shop")} r={t("{n} pads", { n: 6 })} />
@@ -116,7 +116,7 @@ const perks = (t: T): Perk[] => [
       <div className="space-y-1.5 text-[13.5px]">
         {[
           [t("Owner"), t("Everything")],
-          [t("Manager"), t("Stock, buying, reports")],
+          [t("Manager"), t("Stock, purchases, reports")],
           [t("Cashier"), t("Sell and take payments")],
         ].map(([r, d]) => (
           <div key={r} className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface px-3 py-2">
@@ -143,7 +143,7 @@ export async function Perks() {
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-[12.5px] text-subtle">{t("Names and figures above are samples to show the idea.")}</p>
+      <p className="mt-5 text-[12.5px] text-subtle">{t("Names and numbers above are only examples.")}</p>
     </div>
   );
 }

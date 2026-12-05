@@ -4,6 +4,9 @@ import { assertSameOrigin, handle, ok } from "@/server/http";
 import { requireTenantForAction } from "@/server/context";
 import { createSaleIdempotent } from "@/server/modules/sales/service";
 import { ConflictError, ValidationError } from "@/lib/errors";
+import { manageApi } from "@/server/manage-api";
+
+export const GET = (req: NextRequest) => manageApi(req, { params: Promise.resolve({ resource: "sales" }) });
 
 /**
  * POST /api/v1/sales — create a sale. Idempotent on `idempotencyKey`: a retry

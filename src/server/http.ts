@@ -25,7 +25,7 @@ export async function errorResponse(err: unknown) {
   }
   const ref = crypto.randomUUID().slice(0, 8);
   log("error", "api_failed", { ref, error: err });
-  return NextResponse.json({ error: { code: "INTERNAL", message: t("Unexpected server error (ref {ref}).", { ref }) } }, { status: 500 });
+  return NextResponse.json({ error: { code: "INTERNAL", message: t("Sorry, something went wrong. Please try again. (Ref: {ref})", { ref }) } }, { status: 500 });
 }
 
 /**
@@ -46,7 +46,7 @@ export function assertSameOrigin(req: NextRequest) {
 
 class CsrfError extends AppError {
   constructor() {
-    super("FORBIDDEN", msg("Cross-site request rejected."), 403);
+    super("FORBIDDEN", msg("This request was blocked for safety. Please reload the page and try again."), 403);
   }
 }
 

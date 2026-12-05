@@ -36,7 +36,7 @@ export default async function CountPage({ params }: PageProps<"/inventory/counts
         <input type="hidden" name="id" value={c.id} />
         <Card>
           <Table>
-            <THead><tr><Th>{t("Product")}</Th><Th className="text-end">{t("Expected (snapshot)")}</Th><Th className="w-40">{t("Counted")}</Th><Th className="text-end">{t("Difference")}</Th></tr></THead>
+            <THead><Tr><Th>{t("Product")}</Th><Th className="text-end">{t("Expected (snapshot)")}</Th><Th className="w-40">{t("Counted")}</Th><Th className="text-end">{t("Difference")}</Th></Tr></THead>
             <TBody>
               {c.items.map((i) => {
                 const d = i.countedQty === null ? null : i.countedQty - i.expectedQty;

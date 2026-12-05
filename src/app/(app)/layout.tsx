@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <div className="flex min-w-0 flex-1 flex-col">
         {ctx.settings.isDemo ? (
           <div className="no-print flex items-center justify-center gap-2 bg-ink px-4 py-1.5 text-center font-mono text-[11px] tracking-[0.02em] text-ink-fg">
-            <FlaskConical className="h-3.5 w-3.5" /> {t("Demo business — sample data for exploring Autobase. Fitment links here are unverified demo data, not real compatibility.")}
+            <FlaskConical className="h-3.5 w-3.5" /> {t("Sample shop for trying Autobase. The data is made up, and part fittings here are not confirmed.")}
           </div>
         ) : null}
         <header className="no-print sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border bg-bg/92 px-4 backdrop-blur-sm lg:px-6">
@@ -59,7 +59,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               </div>
               {ctx.memberships.length > 1 ? (
                 <div className="border-b border-border py-1">
-                  <p className="label-tech px-3 py-1.5">{t("Switch business")}</p>
+                  <p className="label-tech px-3 py-1.5">{t("Switch shop")}</p>
                   {ctx.memberships.map((m) => (
                     <form key={m.tenantId} action={switchTenantAction}>
                       <input type="hidden" name="tenantId" value={m.tenantId} />
@@ -72,7 +72,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               ) : null}
               <div className="py-1">
                 <Link href="/settings/profile" className="flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm hover:bg-surface-2"><UserRound className="h-4 w-4 text-subtle" /> {t("Profile")}</Link>
-                <Link href="/settings/security" className="flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm hover:bg-surface-2"><Shield className="h-4 w-4 text-subtle" /> {t("Sessions & security")}</Link>
+                <Link href="/settings/security" className="flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm hover:bg-surface-2"><Shield className="h-4 w-4 text-subtle" /> {t("Password & signed-in devices")}</Link>
                 <div className="px-3 py-1.5 sm:hidden"><ThemeToggle /></div>
                 <form action={logoutAction}>
                   <button type="submit" className="flex w-full items-center gap-2 rounded-sm px-3 py-1.5 text-sm text-danger hover:bg-danger-soft"><LogOut className="h-4 w-4 rtl:-scale-x-100" /> {t("Sign out")}</button>

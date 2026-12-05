@@ -18,4 +18,12 @@ export const expenses: Record<string, string> = {
   "Marketing": "مارکیٹنگ",
   "Fees & taxes": "فیس اور ٹیکس",
   "Choose a date.": "تاریخ منتخب کریں۔",
+
+  // Everyday wording used in the shop screens.
+  "Expense saved.": "خرچ محفوظ ہو گیا۔",
+  "Rent, salaries, bills and other shop costs. Write them here to see your real profit.": "کرایہ، تنخواہیں، بل اور دکان کے دوسرے خرچ یہاں لکھیں تاکہ اصل منافع پتا چلے۔",
+  "No expenses yet": "ابھی کوئی خرچ نہیں لکھا",
+  "Add your first one with the form.": "نیچے اپنا پہلا خرچ لکھیں۔",
+  "Save expense": "خرچ محفوظ کریں",
+  "Please pick a date.": "تاریخ چنیں۔",
 };

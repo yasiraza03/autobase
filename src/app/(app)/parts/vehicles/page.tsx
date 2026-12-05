@@ -33,7 +33,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/parts/v
   }
   return (
     <div>
-      <PageHeader title={t("Parts intelligence")} description={t("Makes, models, generations and variants — the vehicles fitments are recorded against.")} />
+      <PageHeader manage="vehicles" title={t("Parts intelligence")} description={t("Makes, models, generations and variants — the vehicles fitments are recorded against.")} />
       <PartsTabs active="vehicles" />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">

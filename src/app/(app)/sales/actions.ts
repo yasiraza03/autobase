@@ -10,8 +10,8 @@ export async function voidSaleAction(_: ActionState, form: FormData): Promise<Ac
   const id = String(form.get("id"));
   return tenantAction("sales.void", async (tx, ctx) => {
     const reason = str(form, "reason");
-    if (!reason || reason.length < 3) throw new ValidationError(msg("Give a reason for voiding."), { reason: [msg("Give a reason for voiding.")] });
-    if (form.get("confirm") !== "VOID") throw new ValidationError(msg("Type VOID to confirm."), { confirm: [msg("Type VOID to confirm.")] });
+    if (!reason || reason.length < 3) throw new ValidationError(msg("Please write why you are cancelling this bill."), { reason: [msg("Please write why you are cancelling this bill.")] });
+    if (form.get("confirm") !== "VOID") throw new ValidationError(msg("Please type VOID to confirm."), { confirm: [msg("Please type VOID to confirm.")] });
     await voidSale(tx, ctx, id, reason);
     return { redirect: `/sales/${id}?voided=1` };
   });

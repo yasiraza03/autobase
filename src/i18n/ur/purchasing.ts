@@ -79,4 +79,7 @@ export const purchasing: Record<string, string> = {
   "Discount cannot exceed the receipt value.": "رعایت وصولی کی مالیت سے زیادہ نہیں ہو سکتی۔",
   "Too large.": "بہت زیادہ ہے۔",
   "Give a reason.": "وجہ لکھیں۔",
+
+  // Everyday wording used in the shop screens.
+  "Store / godown": "اسٹور / گودام",
 };

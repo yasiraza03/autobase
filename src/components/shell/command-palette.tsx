@@ -2,25 +2,27 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CornerDownLeft, Loader2, Plus, Search } from "lucide-react";
+import { CornerDownLeft, Loader2, Plus, Search, X } from "lucide-react";
 import { cn } from "@/lib/text";
 import { useT } from "@/i18n/client";
 import { msg } from "@/i18n/msg";
 import { visibleNav } from "./nav";
+import { VoiceButton } from "@/components/ui/voice-button";
+import { Dialog } from "@/components/ui/dialog";
 
 type Item = { id: string; group: string; label: string; meta?: string; href: string };
 
 const ACTIONS: { label: string; href: string; permission: string; keywords: string }[] = [
   { label: msg("New sale"), href: "/pos", permission: "sales.create", keywords: "sell checkout invoice" },
-  { label: msg("Add product"), href: "/products/new", permission: "products.manage", keywords: "create item sku" },
-  { label: msg("Import products from CSV"), href: "/imports?entity=products", permission: "products.import", keywords: "upload spreadsheet excel" },
-  { label: msg("Adjust stock"), href: "/inventory/adjust", permission: "inventory.adjust", keywords: "opening damage correction" },
-  { label: msg("Transfer stock"), href: "/inventory/transfers/new", permission: "inventory.transfer", keywords: "move warehouse branch" },
-  { label: msg("New purchase order"), href: "/purchases/new", permission: "purchases.manage", keywords: "po supplier order" },
-  { label: msg("Add customer"), href: "/customers?new=1", permission: "customers.manage", keywords: "workshop mechanic" },
-  { label: msg("Add supplier"), href: "/suppliers?new=1", permission: "suppliers.manage", keywords: "vendor" },
-  { label: msg("Add fitment"), href: "/parts/fitment/new", permission: "fitment.submit", keywords: "compatibility vehicle" },
-  { label: msg("Invite team member"), href: "/settings/team", permission: "team.manage", keywords: "user staff role" },
+  { label: msg("Add item"), href: "/products/new", permission: "products.manage", keywords: "create product item saman sku" },
+  { label: msg("Add many items from a file"), href: "/imports?entity=products", permission: "products.import", keywords: "import csv upload spreadsheet excel" },
+  { label: msg("Correct stock"), href: "/inventory/adjust", permission: "inventory.adjust", keywords: "adjust opening damage correction ginti" },
+  { label: msg("Move stock"), href: "/inventory/transfers/new", permission: "inventory.transfer", keywords: "transfer warehouse godown branch" },
+  { label: msg("New order to supplier"), href: "/purchases/new", permission: "purchases.manage", keywords: "purchase order po supplier mangwana" },
+  { label: msg("Add customer"), href: "/customers?new=1", permission: "customers.manage", keywords: "workshop mechanic gahak grahak udhaar" },
+  { label: msg("Add supplier"), href: "/suppliers?new=1", permission: "suppliers.manage", keywords: "vendor dealer" },
+  { label: msg("Add part fitting"), href: "/parts/fitment/new", permission: "fitment.submit", keywords: "fitment compatibility vehicle" },
+  { label: msg("Add staff member"), href: "/settings/team", permission: "team.manage", keywords: "invite team user staff role mulazim" },
 ];
 
 export function CommandPalette({ permissions }: { permissions: string[] }) {
@@ -28,9 +30,7 @@ export function CommandPalette({ permissions }: { permissions: string[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [remote, setRemote] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [remote, setRemote] = useState<{ query: string; items: Item[]; error?: string }>({ query: "", items: [] });
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -44,30 +44,29 @@ export function CommandPalette({ permissions }: { permissions: string[] }) {
 
   useEffect(() => {
     const term = q.trim();
-    if (term.length < 2) return; // short queries show local items only (see `shown` below)
+    if (!open || term.length < 2) return;
     const ctrl = new AbortController();
     const timer = setTimeout(async () => {
-      setLoading(true);
       try {
         const res = await fetch(`/api/v1/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal });
         if (!res.ok) throw new Error(`Search failed (${res.status})`);
         const json = (await res.json()) as { data: Omit<Item, "id">[] };
-        setRemote(json.data.map((r, i) => ({ ...r, id: `r:${i}:${r.href}` })));
-        setError(null);
+        if (!ctrl.signal.aborted) setRemote({ query: term, items: json.data.map((r, i) => ({ ...r, id: `r:${i}:${r.href}` })) });
       } catch (e) {
-        if ((e as Error).name !== "AbortError") setError(t("Search is unavailable right now."));
-      } finally {
-        setLoading(false);
+        if (!ctrl.signal.aborted && (e as Error).name !== "AbortError") setRemote({ query: term, items: [], error: t("Search is unavailable right now.") });
       }
     }, 180);
     return () => {
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [q, t]);
+  }, [q, t, open]);
 
   const short = q.trim().length < 2;
-  const items = useMemo(() => (short ? local : [...local, ...remote]), [local, remote, short]);
+  const current = remote.query === q.trim();
+  const loading = !short && !current;
+  const error = current ? remote.error : undefined;
+  const items = useMemo(() => (short || !current ? local : [...local, ...remote.items]), [local, remote, short, current]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -109,13 +108,13 @@ export function CommandPalette({ permissions }: { permissions: string[] }) {
   if (!open) return null;
   let lastGroup = "";
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label={t("Command palette")}>
-      <div className="absolute inset-0 bg-ink/35" onClick={close} />
-      <div className="relative w-full max-w-xl overflow-hidden rounded-xl border border-border-strong bg-surface shadow-pop">
+    <Dialog label={t("Search")} onClose={close} className="px-3 pt-[8dvh] sm:px-4 sm:pt-[12dvh]">
+      <div className="relative mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border-strong bg-surface shadow-pop">
         <div className="flex items-center gap-3 border-b border-border px-4">
           {loading ? <Loader2 className="h-4 w-4 animate-spin text-subtle" /> : <Search className="h-4 w-4 text-subtle" />}
           <input
             ref={inputRef}
+            autoFocus
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -134,14 +133,16 @@ export function CommandPalette({ permissions }: { permissions: string[] }) {
                 go(items[cursor]);
               }
             }}
-            placeholder={t("Search products, part numbers, vehicles, customers, invoices…")}
-            className="h-12 flex-1 bg-transparent text-[15px] outline-none placeholder:text-subtle"
+            placeholder={t("Search items, part numbers, customers, bills…")}
+            className="h-14 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-subtle"
             aria-label={t("Search")}
             role="combobox"
             aria-expanded="true"
             aria-controls="cmdk-list"
+            aria-activedescendant={items[cursor] ? `cmdk-option-${cursor}` : undefined}
           />
-          <kbd className="rounded-sm border border-border px-1.5 font-mono text-[10px] text-subtle">Esc</kbd>
+          <VoiceButton onText={(text) => { setQ(text); setCursor(0); }} />
+          <button type="button" onClick={close} aria-label={t("Close")} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-muted hover:bg-surface-2"><X className="h-5 w-5" /></button>
         </div>
         <ul id="cmdk-list" role="listbox" className="max-h-[52vh] overflow-y-auto p-2 scrollbar-thin">
           {items.length === 0 && !loading ? <li className="px-3 py-8 text-center text-sm text-subtle">{(!short && error) || (!short ? t("No matches.") : t("Type to search."))}</li> : null}
@@ -153,6 +154,7 @@ export function CommandPalette({ permissions }: { permissions: string[] }) {
                 {header ? <p className="label-tech px-3 pb-1 pt-2.5">{t(header)}</p> : null}
                 <button
                   role="option"
+                  id={`cmdk-option-${i}`}
                   aria-selected={i === cursor}
                   onMouseEnter={() => setCursor(i)}
                   onClick={() => go(item)}
@@ -167,13 +169,13 @@ export function CommandPalette({ permissions }: { permissions: string[] }) {
             );
           })}
         </ul>
-        <div className="flex gap-4 border-t border-border bg-surface-2/50 px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.06em] text-subtle">
+        <div className="hidden gap-4 border-t border-border sm:flex bg-surface-2/50 px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.06em] text-subtle">
           <span>{t("↑↓ navigate")}</span>
           <span>{t("↵ open")}</span>
           <span>{t("Ctrl K or / to toggle")}</span>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -185,7 +187,7 @@ export function SearchTrigger() {
       className="flex h-9 w-full max-w-md items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm text-subtle transition-colors hover:border-fg/30"
     >
       <Search className="h-4 w-4" />
-      <span className="flex-1 truncate text-start">{t("Search parts, products, customers…")}</span>
+      <span className="flex-1 truncate text-start">{t("Search items, customers, bills…")}</span>
       <kbd className="hidden rounded-sm border border-border bg-surface-2 px-1.5 font-mono text-[10px] sm:inline" dir="ltr">{"Ctrl K"}</kbd>
     </button>
   );

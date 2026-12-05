@@ -42,7 +42,7 @@ export default async function SupplierPage({ params, searchParams }: PageProps<"
   const base = `/suppliers/${s.id}`;
   return (
     <div>
-      <PageHeader
+      <PageHeader manage={`suppliers?id=${(await params).id}`}
         crumbs={[{ href: "/suppliers", label: t("Suppliers") }, { label: s.name }]}
         title={<span className="flex items-center gap-2">{s.name} <Badge>{SUPPLIER_TYPES[s.supplierType] ? t(SUPPLIER_TYPES[s.supplierType]) : s.supplierType}</Badge>{s.verificationStatus === "verified" ? <Badge tone="success"><ShieldCheck className="h-3 w-3" /> {t("Verified")}</Badge> : null}</span>}
         description={[s.phone, s.city].filter(Boolean).join(" · ") || undefined}
@@ -68,20 +68,20 @@ export default async function SupplierPage({ params, searchParams }: PageProps<"
             ...(viewCost ? [{ key: "prices", label: t("Price history"), href: `${base}?tab=prices` }] : []),
           ]} />
           <Card>
-            {tab === "statement" ? <Statement lines={data.statement} tz={tz} debitLabel={t("Paid / returned")} creditLabel={t("Received")} /> : null}
+            {tab === "statement" ? <Statement resource="supplier-ledger" lines={data.statement} tz={tz} debitLabel={t("Paid / returned")} creditLabel={t("Received")} /> : null}
             {tab === "payments" ? (data.payments.length === 0 ? <p className="px-5 py-6 text-sm text-subtle">{t("No payments yet.")}</p> : (
-              <Table>
-                <THead><tr><Th>{t("Payment")}</Th><Th>{t("Date")}</Th><Th>{t("Method")}</Th><Th>{t("Reference")}</Th><Th className="text-end">{t("Amount")}</Th></tr></THead>
+              <Table resource="supplier-payments">
+                <THead><Tr><Th>{t("Payment")}</Th><Th>{t("Date")}</Th><Th>{t("Method")}</Th><Th>{t("Reference")}</Th><Th className="text-end">{t("Amount")}</Th></Tr></THead>
                 <TBody>
                   {data.payments.map((p) => (
-                    <Tr key={p.id}><Td className="font-medium">{p.number}</Td><Td className="text-xs text-muted">{formatDateTime(p.paidAt, tz)}</Td><Td>{p.methodName}</Td><Td className="text-muted">{p.reference ?? "—"}</Td><Td className="text-end"><Money value={p.amount} /></Td></Tr>
+                    <Tr key={p.id} recordId={p.id} href={`/manage/supplier-payments?id=${p.id}`}><Td className="font-medium">{p.number}</Td><Td className="text-xs text-muted">{formatDateTime(p.paidAt, tz)}</Td><Td>{p.methodName}</Td><Td className="text-muted">{p.reference ?? "—"}</Td><Td className="text-end"><Money value={p.amount} /></Td></Tr>
                   ))}
                 </TBody>
               </Table>
             )) : null}
             {tab === "prices" ? (data.prices.length === 0 ? <p className="px-5 py-6 text-sm text-subtle">{t("No goods received from this supplier yet.")}</p> : (
               <Table>
-                <THead><tr><Th>{t("Product")}</Th><Th className="text-end">{t("Qty bought")}</Th><Th className="text-end">{t("Last cost")}</Th><Th className="text-end">{t("Average")}</Th><Th className="text-end">{t("Range")}</Th><Th>{t("Last bought")}</Th></tr></THead>
+                <THead><Tr><Th>{t("Product")}</Th><Th className="text-end">{t("Qty bought")}</Th><Th className="text-end">{t("Last cost")}</Th><Th className="text-end">{t("Average")}</Th><Th className="text-end">{t("Range")}</Th><Th>{t("Last bought")}</Th></Tr></THead>
                 <TBody>
                   {data.prices.map((r) => {
                     const change = Number(r.first_cost) ? ((Number(r.last_cost) - Number(r.first_cost)) / Number(r.first_cost)) * 100 : 0;

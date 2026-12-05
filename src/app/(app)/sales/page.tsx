@@ -15,7 +15,7 @@ import { listSales } from "@/server/modules/sales/service";
 import { getT } from "@/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT())("Sales") };
+  return { title: (await getT())("Past sales") };
 }
 
 export default async function SalesPage({ searchParams }: PageProps<"/sales">) {
@@ -33,12 +33,12 @@ export default async function SalesPage({ searchParams }: PageProps<"/sales">) {
   const pageHref = (p: number) => `/sales?${new URLSearchParams({ ...extra, ...params, ...(conflicts ? { conflict: "1" } : {}), page: String(p) } as Record<string, string>)}`;
   return (
     <div>
-      <PageHeader
-        title={t("Sales")}
-        description={conflicts ? t("Offline sales that sold more than the recorded stock. Check the shelf and correct stock with a count or adjustment.") : t("{range} · invoices, returns and voids", { range: rangeLabel(t, range) })}
+      <PageHeader manage="sales"
+        title={t("Past sales")}
+        description={conflicts ? t("Sales made without internet that sold more than the stock showed. Check the shelf, then fix the count in Stock count & moves.") : t("{range} · bills, returns and cancelled bills", { range: rangeLabel(t, range) })}
         actions={
           <>
-            {can(ctx, "data.export") ? <a href={`/api/v1/exports/sales?from=${start.toISOString()}&to=${end.toISOString()}`} className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg"><Download className="h-4 w-4" /> {t("Export")}</a> : null}
+            {can(ctx, "data.export") ? <a href={`/api/v1/exports/sales?from=${start.toISOString()}&to=${end.toISOString()}`} className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg"><Download className="h-4 w-4" /> {t("Download")}</a> : null}
             {can(ctx, "sales.create") ? <ButtonLink href="/pos" variant="primary"><ShoppingCart className="h-4 w-4" /> {t("New sale")}</ButtonLink> : null}
           </>
         }
@@ -47,22 +47,22 @@ export default async function SalesPage({ searchParams }: PageProps<"/sales">) {
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
           <form action="/sales" className="flex flex-1 flex-wrap items-center gap-2">
             {Object.entries(params).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
-            <Input name="q" defaultValue={s("q")} placeholder={t("Invoice number or customer")} className="max-w-xs" />
-            <Select name="status" defaultValue={s("status") ?? ""} className="w-40"><option value="">{t("All statuses")}</option><option value="completed">{t("Completed")}</option><option value="voided">{t("Voided")}</option></Select>
-            <button className="h-9 rounded-lg bg-ink px-4 text-sm font-medium text-ink-fg" type="submit">{t("Filter")}</button>
-            <Link href={conflicts ? "/sales" : "/sales?conflict=1"} className="text-sm text-accent hover:underline">{conflicts ? t("Show all sales") : t("Stock conflicts")}</Link>
+            <Input name="q" defaultValue={s("q")} placeholder={t("Bill number or customer")} className="max-w-xs" />
+            <Select name="status" defaultValue={s("status") ?? ""} className="w-40"><option value="">{t("All bills")}</option><option value="completed">{t("Completed")}</option><option value="voided">{t("Cancelled")}</option></Select>
+            <button className="h-9 rounded-lg bg-ink px-4 text-sm font-medium text-ink-fg" type="submit">{t("Search")}</button>
+            <Link href={conflicts ? "/sales" : "/sales?conflict=1"} className="text-sm text-accent hover:underline">{conflicts ? t("Show all sales") : t("Sold more than stock")}</Link>
           </form>
           {!conflicts ? <RangePicker path="/sales" params={params} range={range} extra={extra} /> : null}
         </div>
-        {data.rows.length === 0 ? <EmptyState icon={ReceiptText} title={conflicts ? t("No stock conflicts") : t("No sales in this period")} description={conflicts ? t("All offline sales matched available stock.") : t("Try a wider date range.")} /> : (
-          <Table>
-            <THead><tr><Th>{t("Invoice")}</Th><Th>{t("Date")}</Th><Th>{t("Customer")}</Th><Th className="text-end">{t("Items")}</Th><Th className="text-end">{t("Total")}</Th><Th className="text-end">{t("Paid")}</Th><Th>{t("By")}</Th></tr></THead>
+        {data.rows.length === 0 ? <EmptyState icon={ReceiptText} title={conflicts ? t("No sales above stock") : t("No sales in this period")} description={conflicts ? t("No sale went above the stock count.") : t("Try a longer date range.")} /> : (
+          <Table resource="sales">
+            <THead><Tr><Th>{t("Bill")}</Th><Th>{t("Date")}</Th><Th>{t("Customer")}</Th><Th className="text-end">{t("Items")}</Th><Th className="text-end">{t("Total")}</Th><Th className="text-end">{t("Paid")}</Th><Th>{t("Sold by")}</Th></Tr></THead>
             <TBody>
               {data.rows.map((r) => (
                 <Tr key={r.id}>
                   <Td>
                     <Link href={`/sales/${r.id}`} className="font-medium hover:text-accent">{r.number}</Link>
-                    <div className="mt-0.5 flex gap-1">{r.status === "voided" ? <Badge tone="danger">{t("Voided")}</Badge> : null}{r.origin === "offline" ? <Badge tone="info">{t("Offline")}</Badge> : null}{r.stockConflict ? <Badge tone="warning">{t("Stock conflict")}</Badge> : null}</div>
+                    <div className="mt-0.5 flex gap-1">{r.status === "voided" ? <Badge tone="danger">{t("Cancelled")}</Badge> : null}{r.origin === "offline" ? <Badge tone="info">{t("Sold offline")}</Badge> : null}{r.stockConflict ? <Badge tone="warning">{t("Sold more than stock")}</Badge> : null}</div>
                   </Td>
                   <Td className="whitespace-nowrap text-xs text-muted"><span dir="ltr">{formatDateTime(r.createdAt, tz)}</span></Td>
                   <Td>{r.customerName ?? <span className="text-subtle">{t("Walk-in")}</span>}</Td>

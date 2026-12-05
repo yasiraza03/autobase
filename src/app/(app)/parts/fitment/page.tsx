@@ -41,8 +41,8 @@ export default async function FitmentQueuePage({ searchParams }: PageProps<"/par
           {FILTERS.map(([v, l]) => <Link key={v} href={v ? `/parts/fitment?status=${v}` : "/parts/fitment"} className={status === v ? "rounded-md bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent" : "rounded-md px-2.5 py-1 text-xs font-medium text-muted hover:text-fg"}>{t(l)}</Link>)}
         </div>
         {rows.length === 0 ? <EmptyState icon={ClipboardCheck} title={t("Nothing here")} description={status ? t("No compatibility records with this status.") : t("No unverified or disputed records. Nice.")} /> : (
-          <Table>
-            <THead><tr><Th>{t("Part")}</Th><Th>{t("Vehicle")}</Th><Th>{t("Years")}</Th><Th>{t("Status")}</Th><Th className="text-end">{t("Evidence")}</Th><Th>{t("Source")}</Th><Th>{t("Added")}</Th></tr></THead>
+          <Table resource="fitments">
+            <THead><Tr><Th>{t("Part")}</Th><Th>{t("Vehicle")}</Th><Th>{t("Years")}</Th><Th>{t("Status")}</Th><Th className="text-end">{t("Evidence")}</Th><Th>{t("Source")}</Th><Th>{t("Added")}</Th></Tr></THead>
             <TBody>
               {rows.map((r) => (
                 <Tr key={r.id}>

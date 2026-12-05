@@ -338,4 +338,7 @@ export const parts: Record<string, string> = {
   "Choose a different part to merge into.": "ضم کرنے کے لیے کوئی دوسرا پرزہ منتخب کریں۔",
   "Only your business's own catalog parts can be merged. Report duplicates in the shared catalog instead.": "صرف آپ کے کاروبار کے اپنے کیٹلاگ کے پرزے ضم ہو سکتے ہیں۔ مشترکہ کیٹلاگ میں دوہرے پرزوں کی رپورٹ کریں۔",
   "The target part was itself merged; choose the surviving part.": "جس پرزے میں ضم کرنا ہے وہ خود ضم ہو چکا ہے؛ باقی رہنے والا پرزہ منتخب کریں۔",
+
+  // Everyday wording used in the shop screens.
+  "We couldn't find that vehicle model.": "گاڑی کا یہ ماڈل نہیں ملا۔",
 };

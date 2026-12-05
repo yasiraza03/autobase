@@ -23,7 +23,7 @@ export function ResendCode({ action, email, label }: { action: (prev: ActionStat
         <SubmitButton variant="secondary" pendingLabel={t("Sending…")} className={left > 0 ? "pointer-events-none opacity-50" : undefined}>
           {label}
         </SubmitButton>
-        {left > 0 ? <span className="text-[13px] tabular-nums text-subtle">{t("You can ask again in {s}s", { s: left })}</span> : null}
+        {left > 0 ? <span className="text-[13px] tabular-nums text-subtle">{t("You can send another in {s} seconds", { s: left })}</span> : null}
       </div>
     </ActionForm>
   );

@@ -42,14 +42,14 @@ export type CodePurpose = "verify_email" | "reset_password";
 export function codeEmail(locale: Locale, to: string, name: string, code: string, purpose: CodePurpose, minutes: number): MailMessage {
   const t = translator(locale);
   const verify = purpose === "verify_email";
-  const subject = verify ? t("{code} is your Autobase verification code", { code }) : t("{code} is your Autobase password reset code", { code });
+  const subject = verify ? t("{code} is your Autobase sign-up code", { code }) : t("{code} is your Autobase password reset code", { code });
   const title = verify ? t("Confirm your email") : t("Reset your password");
   const hello = t("Hi {name},", { name });
-  const intro = verify ? t("Enter this code in Autobase to confirm your email address:") : t("Enter this code in Autobase to choose a new password:");
-  const valid = t("The code works for {minutes} minutes and can be used once.", { minutes });
+  const intro = verify ? t("Type this code in Autobase to confirm your email:") : t("Type this code in Autobase to set a new password:");
+  const valid = t("It works for {minutes} minutes, and only once.", { minutes });
   const footer = verify
-    ? t("If you didn't create an Autobase account, you can ignore this email.")
-    : t("If you didn't ask to reset your password, you can ignore this email. Your password stays the same.");
+    ? t("If you didn't sign up for Autobase, you can ignore this email.")
+    : t("If you didn't ask for this, you can ignore this email. Your password won't change.");
   return {
     to,
     subject,
@@ -60,10 +60,10 @@ export function codeEmail(locale: Locale, to: string, name: string, code: string
 
 export function existingAccountEmail(locale: Locale, to: string): MailMessage {
   const t = translator(locale);
-  const subject = t("Someone tried to create an Autobase account with your email");
+  const subject = t("Someone tried to sign up to Autobase with your email");
   const title = t("You already have an account");
-  const p1 = t("Someone (maybe you) tried to sign up with this email address, but an account already exists.");
-  const p2 = t("Sign in, or reset your password if you've forgotten it.");
+  const p1 = t("Someone, maybe you, tried to sign up with this email. An account already exists for it.");
+  const p2 = t("Just sign in. If you forgot your password, you can set a new one.");
   const footer = t("If this wasn't you, you can ignore this email. Nothing has changed.");
   return {
     to,
@@ -77,8 +77,8 @@ export function inviteEmail(locale: Locale, to: string, business: string, role: 
   const t = translator(locale);
   const subject = t("You're invited to join {business} on Autobase", { business });
   const title = t("Join {business}", { business });
-  const p1 = t("{inviter} invited you to {business} as {role}.", { inviter, business, role });
-  const p2 = t("Open the link to create your login (or sign in) and join. It works for {days} days.", { days });
+  const p1 = t("{inviter} has invited you to join {business} as {role}.", { inviter, business, role });
+  const p2 = t("Open the link below to join. You'll make a login, or sign in if you have one. The link works for {days} days.", { days });
   const footer = t("If you weren't expecting this, you can ignore this email.");
   return {
     to,

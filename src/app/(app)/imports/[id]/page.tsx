@@ -65,7 +65,7 @@ export default async function ImportJobPage({ params }: PageProps<"/imports/[id]
       <Card>
         <CardHeader title={t("Rows")} description={t("Each row shows exactly what will happen, or what happened.")} />
         <Table>
-          <THead><tr><Th>{t("Row")}</Th>{cols.map((c) => <Th key={c}>{c}</Th>)}<Th>{t("Status")}</Th></tr></THead>
+          <THead><Tr><Th>{t("Row")}</Th>{cols.map((c) => <Th key={c}>{c}</Th>)}<Th>{t("Status")}</Th></Tr></THead>
           <TBody>
             {rows.slice(0, 1000).map((r) => (
               <Tr key={r.row}>

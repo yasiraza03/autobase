@@ -22,32 +22,32 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
     <div>
       {inv ? (
         <AuthHeading kicker={t("You're invited")} title={t("Join {business}", { business: inv.tenantName })}>
-          {t("Create your login with {email} to accept.", { email: inv.email })}{" "}
-          {t("Already have one?")} <Link href={`/login?next=${encodeURIComponent(`/invite/${invite}`)}`} className="font-medium text-accent hover:underline">{t("Sign in")}</Link>
+          {t("Make your login with {email} to join.", { email: inv.email })}{" "}
+          {t("Already have a login?")} <Link href={`/login?next=${encodeURIComponent(`/invite/${invite}`)}`} className="font-medium text-accent hover:underline">{t("Sign in")}</Link>
         </AuthHeading>
       ) : (
         <AuthHeading kicker={t("Start here")} title={t("Set up your shop")}>
-          {t("First your own login. We'll email you a 6-digit code to confirm it, then you'll name your shop.")}{" "}
+          {t("Fill in your details. We'll email you a 6-digit code, then you'll name your shop.")}{" "}
           {t("Already have an account?")} <Link href="/login" className="font-medium text-accent hover:underline">{t("Sign in")}</Link>
         </AuthHeading>
       )}
-      {inv ? <div className="mt-6"><Notice tone="info">{t("Use the invited email address, {email}, so we can link you to the shop.", { email: inv.email })}</Notice></div> : null}
+      {inv ? <div className="mt-6"><Notice tone="info">{t("Use {email}. That is the email your invitation was sent to.", { email: inv.email })}</Notice></div> : null}
       <ActionForm action={registerAction} className="mt-8 space-y-5">
         <input type="hidden" name="invite" value={inv ? invite : ""} />
-        <Field label={t("Your full name")} name="fullName">
+        <Field label={t("Your name")} name="fullName">
           <Input id="fullName" name="fullName" autoComplete="name" placeholder={t("e.g. Yasir Khan")} required autoFocus />
         </Field>
-        <Field label={t("Email")} name="email" hint={t("We'll send a code to this address.")}>
+        <Field label={t("Email")} name="email" hint={t("We'll email a 6-digit code here.")}>
           <Input id="email" name="email" type="email" autoComplete="email" defaultValue={inv?.email} placeholder="you@yourshop.pk" required />
         </Field>
-        <Field label={t("Password")} name="password" htmlFor="password" hint={t("At least 10 characters. A short sentence is easy to remember and hard to guess.")}>
+        <Field label={t("Password")} name="password" htmlFor="password" hint={t("At least 10 letters or numbers. A short sentence is easy to remember.")}>
           <PasswordInput id="password" name="password" autoComplete="new-password" minLength={10} required />
         </Field>
         <Field label={t("Type the password again")} name="confirmPassword" htmlFor="confirmPassword">
           <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" required />
         </Field>
-        <Checkbox name="acceptTerms" label={t("I agree to the terms of service and privacy policy")} />
-        <SubmitButton size="lg" className="w-full" pendingLabel={t("Creating your account…")}>{inv ? t("Create login and join") : t("Continue")}</SubmitButton>
+        <Checkbox name="acceptTerms" label={t("I agree to the terms and privacy policy")} />
+        <SubmitButton size="lg" className="w-full" pendingLabel={t("Creating your account…")}>{inv ? t("Create login and join") : t("Create account")}</SubmitButton>
       </ActionForm>
     </div>
   );

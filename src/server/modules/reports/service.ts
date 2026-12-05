@@ -239,7 +239,8 @@ export async function runningLow(tx: Executor, ctx: ServiceContext, limit = 6) {
         from products p left join inventory_balances b on b.product_id = p.id
         where p.tenant_id = ${ctx.tenantId} and p.is_active group by p.id
       ), sold as (
-        select m.product_id, coalesce(sum(-m.qty),0)::int as sold_30d, max(m.created_at) as last_sale
+        select m.product_id,
+          coalesce(sum(-m.qty) filter (where m.created_at > now() - interval '30 days'),0)::int as sold_30d
         from stock_movements m where m.tenant_id = ${ctx.tenantId} and m.movement_type = 'sale' and m.created_at > now() - interval '90 days'
         group by m.product_id
       )

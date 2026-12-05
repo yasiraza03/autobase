@@ -23,20 +23,20 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
   return (
     <div>
       <AuthHeading kicker={t("Check your email")} title={t("Choose a new password")}>
-        {t("If {email} has an account, we've sent it a 6-digit code. It works for 10 minutes.", { email })}
+        {t("If {email} has an account, we've emailed it a 6-digit code. Enter the code and your new password below. The code works for 10 minutes.", { email })}
       </AuthHeading>
       <ActionForm action={resetPasswordAction} className="mt-8 space-y-5">
         <input type="hidden" name="email" value={email} />
-        <Field label={t("Code from the email")} name="code">
+        <Field label={t("6-digit code from the email")} name="code">
           <CodeInput />
         </Field>
-        <Field label={t("New password")} name="password" htmlFor="password" hint={t("At least 10 characters.")}>
+        <Field label={t("New password")} name="password" htmlFor="password" hint={t("At least 10 letters or numbers.")}>
           <PasswordInput id="password" name="password" autoComplete="new-password" required />
         </Field>
-        <Field label={t("Type it again")} name="confirmPassword" htmlFor="confirmPassword">
+        <Field label={t("Type the new password again")} name="confirmPassword" htmlFor="confirmPassword">
           <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" required />
         </Field>
-        <Notice tone="info">{t("For safety, every device signed in to your account will be signed out.")}</Notice>
+        <Notice tone="info">{t("For safety, you'll be signed out on all devices. Then sign in with your new password.")}</Notice>
         <SubmitButton size="lg" className="w-full" pendingLabel={t("Saving…")}>{t("Save new password")}</SubmitButton>
       </ActionForm>
       <div className="mt-10 border-t border-border pt-6">

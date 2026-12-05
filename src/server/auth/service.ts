@@ -16,23 +16,23 @@ import { createSession, invalidateUserSessions } from "./sessions";
 
 export const passwordSchema = z
   .string()
-  .min(10, msg("Use at least 10 characters."))
-  .max(128, msg("Use at most 128 characters."));
+  .min(10, msg("Password is too short. Use at least 10 letters or numbers."))
+  .max(128, msg("Password is too long. Use 128 letters or numbers at most."));
 
 export const registerSchema = z
   .object({
-    fullName: z.string().trim().min(2, msg("Enter your full name.")).max(120),
-    email: z.string().trim().toLowerCase().email(msg("Enter a valid email address.")).max(254),
+    fullName: z.string().trim().min(2, msg("Please enter your name.")).max(120),
+    email: z.string().trim().toLowerCase().email(msg("This email doesn't look right. Please check it.")).max(254),
     password: passwordSchema,
     confirmPassword: z.string(),
-    acceptTerms: z.literal(true, { error: msg("You must accept the terms to continue.") }),
+    acceptTerms: z.literal(true, { error: msg("Please tick the box to agree to the terms.") }),
   })
-  .refine((d) => d.password === d.confirmPassword, { path: ["confirmPassword"], message: msg("Passwords do not match.") })
-  .refine((d) => d.password.toLowerCase() !== d.email, { path: ["password"], message: msg("Password must not be your email.") });
+  .refine((d) => d.password === d.confirmPassword, { path: ["confirmPassword"], message: msg("The two passwords don't match. Please type them again.") })
+  .refine((d) => d.password.toLowerCase() !== d.email, { path: ["password"], message: msg("Please don't use your email as your password.") });
 
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email(msg("Enter a valid email address.")),
-  password: z.string().min(1, msg("Enter your password.")).max(128),
+  email: z.string().trim().toLowerCase().email(msg("This email doesn't look right. Please check it.")),
+  password: z.string().min(1, msg("Please enter your password.")).max(128),
   remember: z.boolean().default(false),
 });
 
@@ -45,12 +45,12 @@ const LOCKOUT_MS = 15 * 60_000;
 
 function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
   const r = schema.safeParse(input);
-  if (!r.success) throw new ValidationError(msg("Some fields need attention."), zodFieldErrors(r.error.issues));
+  if (!r.success) throw new ValidationError(msg("Please check what you entered and try again."), zodFieldErrors(r.error.issues));
   return r.data;
 }
 
 const normalizeEmail = (email: unknown) => String(email ?? "").trim().toLowerCase();
-const codeSchema = z.string().trim().regex(/^\d{6}$/, msg("Enter the 6-digit code from the email."));
+const codeSchema = z.string().trim().regex(/^\d{6}$/, msg("Please enter all 6 digits of the code from the email."));
 
 /** A 6-digit code from a CSPRNG (no modulo bias: randomInt is uniform). */
 function newCode(): string {
@@ -154,7 +154,7 @@ export async function resendVerification(email: string, meta: RequestMeta & { lo
 export async function verifyEmailCode(input: { email: unknown; code: unknown }, meta: RequestMeta): Promise<string | null> {
   const email = normalizeEmail(input.email);
   const code = codeSchema.safeParse(input.code);
-  if (!code.success) throw new ValidationError(msg("Enter the 6-digit code from the email."), { code: [msg("Enter the 6-digit code from the email.")] });
+  if (!code.success) throw new ValidationError(msg("Please enter all 6 digits of the code from the email."), { code: [msg("Please enter all 6 digits of the code from the email.")] });
   await enforceRateLimit(`code-check:ip:${meta.ip ?? "unknown"}`, 30, 900);
   const user = await findUserByEmail(email);
   if (!user) return null;
@@ -189,7 +189,7 @@ export async function login(input: unknown, meta: RequestMeta): Promise<{ token:
     .where(sql`lower(${users.email}) = ${data.email}`)
     .limit(1);
 
-  const generic = new UnauthenticatedError(msg("Incorrect email or password."));
+  const generic = new UnauthenticatedError(msg("Incorrect email or password. Please check and try again."));
   if (!user) {
     await burnPasswordCheck(data.password);
     throw generic;
@@ -221,7 +221,7 @@ export async function login(input: unknown, meta: RequestMeta): Promise<{ token:
 /** Always resolves the same way whether or not the email exists. */
 export async function requestPasswordReset(email: string, meta: RequestMeta & { locale?: Locale }): Promise<void> {
   const normalized = z.string().trim().toLowerCase().email().safeParse(email);
-  if (!normalized.success) throw new ValidationError(msg("Enter a valid email address."), { email: [msg("Enter a valid email address.")] });
+  if (!normalized.success) throw new ValidationError(msg("This email doesn't look right. Please check it."), { email: [msg("This email doesn't look right. Please check it.")] });
   await enforceRateLimit(`reset:ip:${meta.ip ?? "unknown"}`, 10, 3600);
   const { allowed } = await consumeRateLimit(`reset:email:${normalized.data}`, 5, 3600);
   if (!allowed) return;
@@ -233,8 +233,8 @@ export async function requestPasswordReset(email: string, meta: RequestMeta & { 
 }
 
 export const resetPasswordSchema = z
-  .object({ email: z.string().trim().toLowerCase().email(msg("Enter a valid email address.")), code: codeSchema, password: passwordSchema, confirmPassword: z.string() })
-  .refine((d) => d.password === d.confirmPassword, { path: ["confirmPassword"], message: msg("Passwords do not match.") });
+  .object({ email: z.string().trim().toLowerCase().email(msg("This email doesn't look right. Please check it.")), code: codeSchema, password: passwordSchema, confirmPassword: z.string() })
+  .refine((d) => d.password === d.confirmPassword, { path: ["confirmPassword"], message: msg("The two passwords don't match. Please type them again.") });
 
 /** Set a new password with an emailed code. Signs the user out everywhere. */
 export async function resetPassword(input: unknown, meta: RequestMeta): Promise<boolean> {
@@ -256,11 +256,11 @@ export async function resetPassword(input: unknown, meta: RequestMeta): Promise<
 
 export async function changePassword(userId: string, current: string, next: string, keepSessionId: string, meta: RequestMeta): Promise<void> {
   const parsed = passwordSchema.safeParse(next);
-  if (!parsed.success) throw new ValidationError(msg("Choose a stronger password."), { newPassword: parsed.error.issues.map((i) => i.message) });
+  if (!parsed.success) throw new ValidationError(msg("Please choose a different password."), { newPassword: parsed.error.issues.map((i) => i.message) });
   const db = await getDb();
   const [user] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, userId));
   if (!user || !(await verifyPassword(user.passwordHash, current))) {
-    throw new ValidationError(msg("Current password is incorrect."), { currentPassword: [msg("Current password is incorrect.")] });
+    throw new ValidationError(msg("Your current password is wrong. Please try again."), { currentPassword: [msg("Your current password is wrong. Please try again.")] });
   }
   await db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, userId));
   await invalidateUserSessions(userId, keepSessionId);

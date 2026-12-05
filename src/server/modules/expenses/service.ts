@@ -16,9 +16,9 @@ export const expenseSchema = z.object({
     .string()
     .trim()
     .transform((v) => v.replace(/,/g, ""))
-    .refine((v) => /^\d{1,12}(\.\d{1,2})?$/.test(v) && Number(v) > 0, msg("Enter an amount greater than zero.")),
+    .refine((v) => /^\d{1,12}(\.\d{1,2})?$/.test(v) && Number(v) > 0, msg("Please enter an amount more than 0.")),
   methodId: z.union([z.literal("").transform(() => null), z.string().uuid()]).optional().nullable(),
-  spentOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, msg("Choose a date.")),
+  spentOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, msg("Please pick a date.")),
   notes: z.string().trim().max(300).optional(),
 });
 
@@ -29,7 +29,7 @@ export async function recordExpense(tx: Tx, ctx: ServiceContext, input: unknown)
   const d = r.data;
   if (d.methodId) {
     const [m] = await tx.select({ id: paymentMethods.id }).from(paymentMethods).where(and(eq(paymentMethods.tenantId, ctx.tenantId), eq(paymentMethods.id, d.methodId)));
-    if (!m) throw new ValidationError(undefined, { methodId: [msg("Payment method not found.")] });
+    if (!m) throw new ValidationError(undefined, { methodId: [msg("That way to pay isn't available. Please pick another.")] });
   }
   const [e] = await tx.insert(expenses).values({ tenantId: ctx.tenantId, category: d.category, amount: d.amount, methodId: d.methodId ?? null, spentOn: d.spentOn, notes: d.notes, createdBy: ctx.userId }).returning();
   await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "expense.recorded", entityType: "expense", entityId: e.id, summary: `${d.category} ${d.amount}` });

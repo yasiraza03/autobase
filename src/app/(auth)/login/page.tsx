@@ -23,11 +23,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div>
       <AuthHeading kicker={t("Welcome back")} title={t("Sign in to your shop")}>
-        {t("New here?")} <Link href="/register" className="font-medium text-accent hover:underline">{t("Set up your shop")}</Link>
+        {t("Enter your email and password.")} {t("New here?")} <Link href="/register" className="font-medium text-accent hover:underline">{t("Set up your shop")}</Link>
       </AuthHeading>
       <div className="mt-6 space-y-3 empty:hidden">
-        {sp.reset ? <Notice tone="success">{t("Password updated, and every other device was signed out. Sign in with your new password.")}</Notice> : null}
-        {sp.signedOut === "all" ? <Notice tone="info">{t("You were signed out on every device.")}</Notice> : null}
+        {sp.reset ? <Notice tone="success">{t("Password changed. Please sign in again with your new password.")}</Notice> : null}
+        {sp.signedOut === "all" ? <Notice tone="info">{t("You are now signed out on all your devices.")}</Notice> : null}
       </div>
       <ActionForm action={loginAction} className="mt-8 space-y-5">
         <input type="hidden" name="next" value={next} />
@@ -36,12 +36,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </Field>
         <Field
           htmlFor="password"
-          label={<span className="flex w-full justify-between">{t("Password")} <Link href="/forgot-password" className="font-normal text-accent hover:underline">{t("Forgot it?")}</Link></span>}
+          label={<span className="flex w-full justify-between">{t("Password")} <Link href="/forgot-password" className="font-normal text-accent hover:underline">{t("Forgot password?")}</Link></span>}
           name="password"
         >
           <PasswordInput id="password" name="password" autoComplete="current-password" required />
         </Field>
-        <Checkbox name="remember" label={t("Keep me signed in on this device")} hint={t("For 30 days. Leave it off on a shared shop computer.")} />
+        <Checkbox name="remember" label={t("Keep me signed in on this device")} hint={t("For 30 days. Don't tick this on a computer other people use.")} />
         <SubmitButton size="lg" className="w-full" pendingLabel={t("Signing in…")}>{t("Sign in")}</SubmitButton>
       </ActionForm>
     </div>
