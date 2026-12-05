@@ -160,4 +160,10 @@ export const settings: Record<string, string> = {
   "You cannot disable yourself.": "آپ خود کو بند نہیں کر سکتے۔",
   "Only an owner can disable an owner.": "صرف مالک ہی کسی مالک کو بند کر سکتا ہے۔",
   "Branch not found.": "برانچ نہیں ملی۔",
+  "Email sending isn't set up on this server yet.": "اس سرور پر ابھی ای میل بھیجنے کی سیٹنگ نہیں ہوئی۔",
+  "The email couldn't be sent just now.": "ابھی ای میل نہیں جا سکی۔",
+  "{why} The invitation is saved: use Resend under Pending invitations to try again.": "{why} دعوت نامہ محفوظ ہے: دوبارہ کوشش کے لیے زیر التوا دعوت ناموں میں \"دوبارہ بھیجیں\" دبائیں۔",
+  "Resend": "دوبارہ بھیجیں",
+  "Sent again. The earlier link no longer works.": "دوبارہ بھیج دیا گیا۔ پہلا لنک اب کام نہیں کرے گا۔",
+  "That invitation is no longer pending.": "یہ دعوت نامہ اب زیر التوا نہیں ہے۔",
 };

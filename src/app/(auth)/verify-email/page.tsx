@@ -7,7 +7,6 @@ import { Notice } from "@/components/ui/misc";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { CodeInput } from "@/components/auth/code-input";
 import { ResendCode } from "@/components/auth/resend-code";
-import { devMailboxEnabled } from "@/server/mail";
 import { getSession } from "@/server/context";
 import { getT } from "@/i18n/server";
 import { resendVerificationAction, verifyCodeAction } from "../actions";
@@ -31,11 +30,6 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<"/veri
         {t("We sent a 6-digit code to")} <b className="text-fg" dir="ltr">{email}</b>. {t("It works for 10 minutes. Can't see it? Check spam or promotions.")}
       </AuthHeading>
       {sp.from === "login" ? <div className="mt-6"><Notice tone="warning">{t("Your email isn't confirmed yet, so we sent you a new code.")}</Notice></div> : null}
-      {devMailboxEnabled() ? (
-        <p className="mt-6 rounded-md border border-dashed border-border-strong px-3 py-2 text-[13.5px] text-muted">
-          {t("Running locally without an email service: codes appear in the")} <Link href="/dev/mailbox" target="_blank" className="font-medium text-accent hover:underline">{t("dev mailbox")}</Link>.
-        </p>
-      ) : null}
       <ActionForm action={verifyCodeAction} className="mt-8 space-y-5">
         <input type="hidden" name="email" value={email} />
         <CodeInput autoFocus />

@@ -209,16 +209,6 @@ export const auditLogs = pgTable(
   (t) => [index("audit_logs_tenant_created_idx").on(t.tenantId, t.createdAt), index("audit_logs_entity_idx").on(t.entityType, t.entityId)],
 );
 
-export const mailOutbox = pgTable("mail_outbox", {
-  id: id(),
-  toAddress: text("to_address").notNull(),
-  subject: text("subject").notNull(),
-  body: text("body").notNull(),
-  sentAt: ts("sent_at"),
-  error: text("error"),
-  createdAt: createdAt(),
-});
-
 export const tenantCounters = pgTable(
   "tenant_counters",
   {

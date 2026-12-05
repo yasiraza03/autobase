@@ -65,8 +65,6 @@ export const auth: Record<string, string> = {
   "Wrong email?": "غلط ای میل؟",
   "Start again": "دوبارہ شروع کریں",
   "Use a different email": "دوسری ای میل استعمال کریں",
-  "Running locally without an email service: codes appear in the": "ای میل سروس کے بغیر لوکل چل رہا ہے: کوڈ یہاں نظر آئیں گے:",
-  "dev mailbox": "ڈیو میل باکس",
   "6-digit code": "6 ہندسوں کا کوڈ",
   "Digit {n} of {total}": "{total} میں سے ہندسہ {n}",
   "You can ask again in {s}s": "{s} سیکنڈ بعد دوبارہ مانگ سکتے ہیں",
@@ -124,6 +122,4 @@ export const auth: Record<string, string> = {
   "Choose a stronger password.": "زیادہ مضبوط پاس ورڈ رکھیں۔",
   "Current password is incorrect.": "موجودہ پاس ورڈ غلط ہے۔",
   "Invitation sent to {email}. It expires in 7 days.": "دعوت نامہ {email} کو بھیج دیا گیا۔ یہ 7 دن میں ختم ہو جائے گا۔",
-  "The invitation was saved, but the email couldn't be sent. Revoke it and invite again in a minute.":
-    "دعوت نامہ محفوظ ہو گیا، لیکن ای میل نہیں جا سکی۔ اسے منسوخ کریں اور ایک منٹ بعد دوبارہ دعوت دیں۔",
 };

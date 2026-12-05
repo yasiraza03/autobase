@@ -36,6 +36,13 @@
       "when": 1796443903691,
       "tag": "0004_notification_params",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796445896299,
+      "tag": "0005_drop_mail_outbox",
+      "breakpoints": true
     }
   ]
 }

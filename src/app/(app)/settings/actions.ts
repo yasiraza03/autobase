@@ -7,7 +7,7 @@ import { msg } from "@/i18n/msg";
 import { runAction, type ActionState } from "@/server/action";
 import { getRequestMeta, requireTenantForAction } from "@/server/context";
 import { bool, str, tenantAction, tenantVoid } from "@/server/tenant-action";
-import { inviteFromForm } from "@/server/team-invite";
+import { inviteFromForm, resendInviteFromForm } from "@/server/team-invite";
 import { changePassword } from "@/server/auth/service";
 import { invalidateUserSessions } from "@/server/auth/sessions";
 import type { Role } from "@/server/permissions";
@@ -40,6 +40,10 @@ export async function saveBusinessAction(_: ActionState, form: FormData): Promis
 
 export async function inviteMemberAction(_: ActionState, form: FormData): Promise<ActionState> {
   return inviteFromForm(form);
+}
+
+export async function resendInviteAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return resendInviteFromForm(form);
 }
 
 export async function revokeInviteAction(form: FormData) {

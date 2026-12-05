@@ -11,30 +11,38 @@ Stack: Next.js 16, React 19, Tailwind CSS 4, Drizzle ORM, and an embedded Postgr
 
 ```bash
 pnpm install
-pnpm dev            # runs database migrations, then starts http://localhost:3000
+cp .env.example .env.local   # then fill in the email section (see below)
+pnpm dev                     # runs database migrations, then starts http://localhost:3000
+pnpm mail:test you@example.com
 ```
 
-Open http://localhost:3000, choose **Set up your shop**, and sign up.
+Open http://localhost:3000, choose **Set up your shop**, and sign up. Data lives in
+`./.data/pglite`; stop the server and delete that folder to start fresh.
 
-- Data lives in `./.data/pglite`. `pnpm db:reset` wipes it.
-- `pnpm db:seed` adds a labelled demo business with sample data.
+## Email (sign-up codes, password resets, invitations)
 
-## Email codes (sign-up and password reset)
-
-After sign-up, Autobase emails a 6-digit code. Forgotten passwords work the same
-way. Codes expire after 10 minutes, allow 5 tries, and a new code cancels the old one.
-
-By default nothing is sent: every email appears at
-http://localhost:3000/dev/mailbox, so you can test without an email account.
-
-To send real email, copy `.env.example` to `.env.local` and set `MAIL_TRANSPORT=smtp`
-with one of the free options described there:
+Autobase sends real emails, so it needs an email account to send from. Two free options,
+both explained step by step in `.env.example`:
 
 - **Gmail**: turn on 2-Step Verification, create an App password, and use
-  `smtp.gmail.com`, port 465. About 500 emails a day.
-- **Brevo**: free plan, 300 emails a day. Use `smtp-relay.brevo.com`, port 587.
+  `smtp.gmail.com`, port 465. About 500 emails a day, sent from your Gmail address.
+- **Brevo**: free plan, 300 emails a day, sent from any address you verify.
+  Use `smtp-relay.brevo.com`, port 587.
 
-Restart `pnpm dev` after changing `.env.local`. Never commit `.env.local`.
+When the server starts it prints whether email is set up and whether the SMTP login
+works. `pnpm mail:test you@example.com` sends one test email and explains what to fix
+if it fails. Without email settings, sign-up shows a clear "email isn't set up" error.
+
+How it works:
+
+- After sign-up, a 6-digit code is emailed. It lasts 10 minutes, allows 5 tries, and
+  a new code cancels the old one. Entering it signs the person in.
+- Forgot password works the same way, and signs out every other device.
+- Team invitations email a link valid for 7 days. **Settings → Team → Resend** sends a
+  fresh link if one gets lost.
+- Codes are stored only as hashes, and email bodies are never saved.
+
+Never commit `.env.local`.
 
 ## Languages
 

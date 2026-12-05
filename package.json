@@ -15,6 +15,7 @@
     "db:migrate": "node --env-file-if-exists=.env --import tsx src/db/migrate.ts",
     "db:seed": "node --env-file-if-exists=.env --import tsx scripts/seed.ts",
     "db:seed:catalog": "node --env-file-if-exists=.env --import tsx scripts/seed.ts --catalog-only",
+    "mail:test": "node --env-file-if-exists=.env.local --import tsx scripts/mail-test.mts",
     "db:reset": "node --env-file-if-exists=.env --import tsx scripts/reset-local-db.ts"
   },
   "dependencies": {

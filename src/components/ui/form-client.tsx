@@ -26,6 +26,7 @@ export function ActionForm({
   className,
   resetOnSuccess = false,
   showSuccess = true,
+  inlineMessage = false,
   onSuccess,
   id,
 }: {
@@ -34,6 +35,8 @@ export function ActionForm({
   className?: string;
   resetOnSuccess?: boolean;
   showSuccess?: boolean;
+  /** Show the result as a short line after the controls instead of a box above them (for buttons inside list rows). */
+  inlineMessage?: boolean;
   onSuccess?: (state: ActionState) => void;
   id?: string;
 }) {
@@ -62,16 +65,25 @@ export function ActionForm({
         id={id}
         noValidate
       >
-        <FormMessage showSuccess={showSuccess} />
+        {inlineMessage ? null : <FormMessage showSuccess={showSuccess} />}
         {children}
+        {inlineMessage ? <FormMessage showSuccess={showSuccess} inline /> : null}
       </form>
     </FormCtx.Provider>
   );
 }
 
-export function FormMessage({ showSuccess = true }: { showSuccess?: boolean }) {
+export function FormMessage({ showSuccess = true, inline = false }: { showSuccess?: boolean; inline?: boolean }) {
   const { state } = useContext(FormCtx);
   if (!state.message || (state.ok && !showSuccess)) return null;
+  if (inline) {
+    return (
+      <p role={state.ok ? "status" : "alert"} className={cn("mt-1 flex max-w-xs items-start gap-1.5 text-xs", state.ok ? "text-success" : "text-danger")}>
+        {state.ok ? <CheckCircle2 className="mt-px h-3.5 w-3.5 shrink-0" /> : <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />}
+        <span>{state.message}</span>
+      </p>
+    );
+  }
   return (
     <div
       role={state.ok ? "status" : "alert"}

@@ -12,7 +12,7 @@ import { msg } from "@/i18n/msg";
 import { requireTenant } from "@/server/context";
 import { assignableRoles, ROLE_LABELS, type Role } from "@/server/permissions";
 import { listTeam } from "@/server/modules/tenants/service";
-import { changeRoleAction, inviteMemberAction, memberStatusAction, revokeInviteAction } from "../actions";
+import { changeRoleAction, inviteMemberAction, memberStatusAction, resendInviteAction, revokeInviteAction } from "../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Team") };
@@ -79,9 +79,12 @@ export default async function TeamPage() {
           <CardHeader title={t("Pending invitations")} />
           <ul className="divide-y divide-border">
             {invites.map((i) => (
-              <li key={i.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+              <li key={i.id} className="flex items-start justify-between gap-3 px-5 py-3 text-sm">
                 <span><span className="font-medium">{i.email}</span> <Badge>{t(ROLE_LABELS[i.role])}</Badge> <span className="text-xs text-subtle">{t("expires {date}", { date: formatDate(i.expiresAt, tz) })}</span></span>
-                <form action={revokeInviteAction}><input type="hidden" name="id" value={i.id} /><Button type="submit" size="sm" variant="ghost">{t("Revoke")}</Button></form>
+                <span className="flex items-start gap-1">
+                  <ActionForm action={resendInviteAction} inlineMessage className="flex flex-col items-end text-end"><input type="hidden" name="id" value={i.id} /><SubmitButton size="sm" variant="ghost" pendingLabel={t("Sending…")}>{t("Resend")}</SubmitButton></ActionForm>
+                  <form action={revokeInviteAction}><input type="hidden" name="id" value={i.id} /><Button type="submit" size="sm" variant="ghost">{t("Revoke")}</Button></form>
+                </span>
               </li>
             ))}
           </ul>

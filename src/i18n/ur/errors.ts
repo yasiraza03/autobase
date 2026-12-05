@@ -20,4 +20,5 @@ export const errors: Record<string, string> = {
   "Your role doesn't include this page": "آپ کے کردار میں یہ صفحہ شامل نہیں",
   "Ask the business owner or an admin to change your role in Settings → Team if you need access.": "اگر رسائی چاہیے تو کاروبار کے مالک یا ایڈمن سے کہیں کہ سیٹنگز ← ٹیم میں آپ کا کردار بدل دیں۔",
   "Back": "واپس",
+  "Email sending isn't set up on this server yet, so we couldn't send the email. Please contact the person who runs this Autobase.": "اس سرور پر ابھی ای میل بھیجنے کی سیٹنگ نہیں ہوئی، اس لیے ای میل نہیں جا سکی۔ اس Autobase کو چلانے والے شخص سے رابطہ کریں۔",
 };

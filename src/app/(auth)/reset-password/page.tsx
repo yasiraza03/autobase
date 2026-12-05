@@ -8,7 +8,6 @@ import { AuthHeading } from "@/components/auth/auth-heading";
 import { CodeInput } from "@/components/auth/code-input";
 import { PasswordInput } from "@/components/auth/password-input";
 import { ResendCode } from "@/components/auth/resend-code";
-import { devMailboxEnabled } from "@/server/mail";
 import { getT } from "@/i18n/server";
 import { resendResetCodeAction, resetPasswordAction } from "../actions";
 
@@ -26,11 +25,6 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
       <AuthHeading kicker={t("Check your email")} title={t("Choose a new password")}>
         {t("If {email} has an account, we've sent it a 6-digit code. It works for 10 minutes.", { email })}
       </AuthHeading>
-      {devMailboxEnabled() ? (
-        <p className="mt-6 rounded-md border border-dashed border-border-strong px-3 py-2 text-[13.5px] text-muted">
-          {t("Running locally without an email service: codes appear in the")} <Link href="/dev/mailbox" target="_blank" className="font-medium text-accent hover:underline">{t("dev mailbox")}</Link>.
-        </p>
-      ) : null}
       <ActionForm action={resetPasswordAction} className="mt-8 space-y-5">
         <input type="hidden" name="email" value={email} />
         <Field label={t("Code from the email")} name="code">

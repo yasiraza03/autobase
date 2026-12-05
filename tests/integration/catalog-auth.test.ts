@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { withTenant } from "@/db/tenant";
-import { authTokens, fitmentReviews, mailOutbox, users } from "@/db/schema";
+import { authTokens, fitmentReviews, users } from "@/db/schema";
 import { createModel, createManufacturer, createPart, listGenerations, listVariants } from "@/server/modules/catalog/service";
 import { addEvidence, createFitment, disputeFitment, resolveDispute, reviewFitment } from "@/server/modules/catalog/fitment";
 import { compatibilityForVehicle, intelligenceSearch } from "@/server/modules/catalog/search";
-import { codeFromMail } from "../support/mail";
+import { codeFromMail, sentMail } from "../support/mail";
 import { createTestTenant, errorOf, makeProduct, setupTestDb, type TestTenant } from "../support/db";
 import { login, registerUser, requestPasswordReset, resendVerification, resetPassword, verifyEmailCode } from "@/server/auth/service";
 import { validateSessionToken } from "@/server/auth/sessions";
@@ -73,7 +73,7 @@ describe("authentication", () => {
     const [u] = await db.select().from(users).where(sql`lower(email) = 'asad@example.test'`);
     expect(u.passwordHash).toMatch(/^\$argon2id\$/);
     expect(await errorOf(login({ email: "asad@example.test", password: "correct horse battery" }, meta))).toMatch(/verify/);
-    const code = await codeFromMail(db, "asad@example.test", /verification code/);
+    const code = codeFromMail("asad@example.test", /verification code/);
     const wrong = code === "000000" ? "111111" : "000000";
     expect(await verifyEmailCode({ email: "asad@example.test", code: wrong }, meta)).toBeNull();
     expect(await verifyEmailCode({ email: "asad@example.test", code }, meta)).toBe(u.id);
@@ -85,21 +85,21 @@ describe("authentication", () => {
 
   it("kills a code after 5 wrong guesses and cancels old codes when a new one is sent", async () => {
     await registerUser({ fullName: "Bina", email: "bina@example.test", password: "correct horse battery", confirmPassword: "correct horse battery", acceptTerms: true }, { ...meta, ip: "203.0.113.20" });
-    const first = await codeFromMail(db, "bina@example.test", /verification code/);
+    const first = codeFromMail("bina@example.test", /verification code/);
     const wrong = first === "000000" ? "111111" : "000000";
     for (let i = 0; i < 5; i++) expect(await verifyEmailCode({ email: "bina@example.test", code: wrong }, { ...meta, ip: `203.0.113.${30 + i}` })).toBeNull();
     expect(await verifyEmailCode({ email: "bina@example.test", code: first }, meta)).toBeNull(); // locked out
     await resendVerification("bina@example.test", meta);
-    const second = await codeFromMail(db, "bina@example.test", /verification code/);
+    const second = codeFromMail("bina@example.test", /verification code/);
     if (second !== first) expect(await verifyEmailCode({ email: "bina@example.test", code: first }, meta)).toBeNull();
     expect(await verifyEmailCode({ email: "bina@example.test", code: second }, meta)).not.toBeNull();
   });
 
   it("does not reveal whether an email is registered", async () => {
-    const before = (await db.select().from(mailOutbox)).length;
+    const before = sentMail().length;
     await registerUser({ fullName: "Dup", email: "asad@example.test", password: "another long password", confirmPassword: "another long password", acceptTerms: true }, { ...meta, ip: "203.0.113.9" });
     await requestPasswordReset("nobody@example.test", meta);
-    const after = await db.select().from(mailOutbox);
+    const after = sentMail();
     expect(after.length).toBe(before + 1); // notice to the real owner only
     expect(after.some((m) => /already exists/.test(m.body))).toBe(true);
     expect(await errorOf(login({ email: "nobody@example.test", password: "whatever-123" }, { ...meta, ip: "203.0.113.10" }))).toMatch(/Incorrect email or password/);
@@ -108,7 +108,7 @@ describe("authentication", () => {
   it("password reset codes are single-use and revoke existing sessions", async () => {
     const s = await login({ email: "asad@example.test", password: "correct horse battery" }, { ...meta, ip: "203.0.113.11" });
     await requestPasswordReset("asad@example.test", meta);
-    const code = await codeFromMail(db, "asad@example.test", /password reset code/);
+    const code = codeFromMail("asad@example.test", /password reset code/);
     expect(await resetPassword({ email: "asad@example.test", code, password: "a brand new password", confirmPassword: "a brand new password" }, meta)).toBe(true);
     expect(await resetPassword({ email: "asad@example.test", code, password: "another new password", confirmPassword: "another new password" }, meta)).toBe(false);
     expect(await validateSessionToken(s.token)).toBeNull();
@@ -120,7 +120,7 @@ describe("authentication", () => {
 
   it("sends codes in the user's language", async () => {
     await registerUser({ fullName: "Urdu User", email: "ur@example.test", password: "correct horse battery", confirmPassword: "correct horse battery", acceptTerms: true }, { ...meta, ip: "203.0.113.40", locale: "ur" });
-    const [m] = await db.select().from(mailOutbox).where(eq(mailOutbox.toAddress, "ur@example.test"));
+    const [m] = sentMail("ur@example.test");
     expect(m.subject).toMatch(/[\u0600-\u06FF]/);
     expect(m.body).toMatch(/\b\d{6}\b/);
   });

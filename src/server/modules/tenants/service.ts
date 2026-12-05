@@ -200,6 +200,21 @@ export async function sendInviteEmail(mail: { to: string; inviterName: string; t
   await sendMail(inviteEmail(locale, mail.to, mail.tenantName, role, mail.inviterName, appUrl(`/invite/${token}`), 7));
 }
 
+/** Issue a fresh link for a pending invitation (the old link stops working) and restart its 7 days. */
+export async function resendInvitation(tx: Tx, ctx: ServiceContext & { inviterName: string; tenantName: string }, id: string) {
+  assertCan(ctx, "team.manage");
+  const token = generateToken();
+  const [inv] = await tx
+    .update(invitations)
+    .set({ tokenHash: sha256Hex(token), expiresAt: new Date(Date.now() + INVITE_TTL_MS) })
+    .where(and(eq(invitations.tenantId, ctx.tenantId), eq(invitations.id, id), isNull(invitations.acceptedAt), isNull(invitations.revokedAt)))
+    .returning();
+  if (!inv) throw new NotFoundError(msg("That invitation is no longer pending."));
+  if (!assignableRoles(ctx.role).includes(inv.role)) throw new ForbiddenError(msg("You cannot assign that role."));
+  await audit(tx, { tenantId: ctx.tenantId, actorUserId: ctx.userId, action: "team.invitation_resent", entityType: "invitation", entityId: inv.id, summary: inv.email });
+  return { invitation: inv, token, mail: { to: inv.email, inviterName: ctx.inviterName, tenantName: ctx.tenantName, role: inv.role } };
+}
+
 export async function revokeInvitation(tx: Tx, ctx: ServiceContext, id: string) {
   assertCan(ctx, "team.manage");
   await tx
