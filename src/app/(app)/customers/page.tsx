@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, UserPlus, Users } from "lucide-react";
+import { Download, Search, UserPlus, Users } from "lucide-react";
 import { pageData } from "@/server/page-data";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
-import { EmptyState, Money, PageHeader } from "@/components/ui/misc";
-import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
+import { EmptyState, PageHeader } from "@/components/ui/misc";
+import { ContactButtons } from "@/components/parties/contact-buttons";
+import { cn } from "@/lib/text";
+import { formatRupees } from "@/lib/money";
 import { PartyForm } from "@/components/parties/party-form";
 import { CUSTOMER_TYPES } from "@/components/domain/labels";
 import { formatDate } from "@/lib/dates";
@@ -17,7 +18,7 @@ import { getT } from "@/i18n/server";
 import { saveCustomerAction } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT())("Customers") };
+  return { title: (await getT())("Customers & credit") };
 }
 
 export default async function CustomersPage({ searchParams }: PageProps<"/customers">) {
@@ -33,8 +34,8 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
   return (
     <div>
       <PageHeader
-        title={t("Customers")}
-        description={t("Walk-in, mechanics, workshops and wholesale buyers — with credit limits and what they owe.")}
+        title={t("Customers & credit")}
+        description={t("Everyone you sell to, and who owes you how much.")}
         actions={
           <>
             {can(ctx, "data.export") ? <ButtonLink href="/api/v1/exports/customers"><Download className="h-4 w-4" /> {t("Export")}</ButtonLink> : null}
@@ -44,41 +45,48 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
       />
       {sp.new && canManage ? (
         <Card className="mb-6">
-          <CardHeader title={t("New customer")} />
+          <CardHeader title={t("New customer")} description={t("Only the name is needed. Add a phone number to call or WhatsApp them in one tap.")} />
           <CardBody><PartyForm kind="customer" action={saveCustomerAction} /></CardBody>
         </Card>
       ) : null}
+      <div className="mb-3 flex flex-wrap items-center gap-2" role="tablist" aria-label={t("Show")}>
+        <Link href={qs({ balance: "", page: "1" })} role="tab" aria-selected={!withBalance} className={cn("inline-flex h-10 items-center rounded-full border px-4 text-[15px] font-medium", !withBalance ? "border-fg bg-fg text-bg" : "border-border bg-surface text-muted hover:text-fg")}>{t("Everyone")}</Link>
+        <Link href={qs({ balance: "1", page: "1" })} role="tab" aria-selected={withBalance} className={cn("inline-flex h-10 items-center rounded-full border px-4 text-[15px] font-medium", withBalance ? "border-fg bg-fg text-bg" : "border-border bg-surface text-muted hover:text-fg")}>{t("Owe me money")}</Link>
+      </div>
       <Card>
         <form className="flex flex-wrap items-center gap-2 border-b border-border p-3">
-          <Input name="q" defaultValue={s("q")} placeholder={t("Name or phone")} className="max-w-xs" />
-          <Select name="type" defaultValue={s("type")} className="w-auto">
+          {withBalance ? <input type="hidden" name="balance" value="1" /> : null}
+          <Input name="q" type="search" defaultValue={s("q")} placeholder={t("Search by name or phone")} aria-label={t("Search by name or phone")} className="min-w-0 flex-1 sm:max-w-xs" />
+          <Select name="type" defaultValue={s("type")} className="w-auto" aria-label={t("Type")}>
             <option value="">{t("All types")}</option>
             {Object.entries(CUSTOMER_TYPES).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
           </Select>
-          <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="balance" value="1" defaultChecked={withBalance} /> {t("Owes money")}</label>
-          <button className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2">{t("Filter")}</button>
+          <Button type="submit"><Search className="h-4 w-4" /> {t("Search")}</Button>
         </form>
         {data.rows.length === 0 ? (
-          <EmptyState icon={Users} title={t("No customers found")} description={t("Add regular customers to sell on credit, track their vehicles and collect payments.")} />
+          <EmptyState icon={Users} title={withBalance ? t("Nobody owes you money right now.") : t("No customers found")} description={withBalance ? undefined : t("Add the people you sell to on credit, so you always know who owes what.")} action={canManage && !withBalance ? <ButtonLink href="/customers?new=1" variant="primary"><UserPlus className="h-4 w-4" /> {t("Add customer")}</ButtonLink> : null} />
         ) : (
-          <Table>
-            <THead><tr><Th>{t("Customer")}</Th><Th>{t("Type")}</Th><Th>{t("City")}</Th><Th className="text-end">{t("Credit limit")}</Th><Th className="text-end">{t("Balance")}</Th><Th>{t("Last sale")}</Th></tr></THead>
-            <TBody>
-              {data.rows.map((c) => {
-                const over = c.credit_limit !== null && Number(c.balance) > Number(c.credit_limit);
-                return (
-                  <Tr key={c.id}>
-                    <Td><Link href={`/customers/${c.id}`} className="font-medium hover:text-accent">{c.name}</Link>{c.phone ? <div className="text-xs text-subtle">{c.phone}</div> : null}</Td>
-                    <Td><Badge>{CUSTOMER_TYPES[c.customer_type] ? t(CUSTOMER_TYPES[c.customer_type]) : c.customer_type}</Badge></Td>
-                    <Td className="text-muted">{c.city ?? "—"}</Td>
-                    <Td className="text-end">{c.credit_limit === null ? <span className="text-xs text-subtle">{t("No limit")}</span> : <Money value={c.credit_limit} muted />}</Td>
-                    <Td className="text-end"><Money value={c.balance} className={over ? "font-semibold text-danger" : Number(c.balance) > 0 ? "font-medium" : "text-muted"} />{over ? <div className="text-xs text-danger">{t("Over limit")}</div> : null}</Td>
-                    <Td className="text-xs text-muted">{c.last_sale_at ? formatDate(c.last_sale_at, ctx.settings.timezone) : "—"}</Td>
-                  </Tr>
-                );
-              })}
-            </TBody>
-          </Table>
+          <ul className="divide-y divide-border">
+            {data.rows.map((c) => {
+              const owes = Number(c.balance) > 0;
+              const over = c.credit_limit !== null && Number(c.balance) > Number(c.credit_limit);
+              return (
+                <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+                  <Link href={`/customers/${c.id}`} className="min-w-0 flex-1 basis-48">
+                    <span className="block truncate text-[16px] font-medium hover:text-accent">{c.name}</span>
+                    <span className="block text-[13px] text-subtle">
+                      {[c.phone ? <bdi key="p" dir="ltr">{c.phone}</bdi> : null, CUSTOMER_TYPES[c.customer_type] ? t(CUSTOMER_TYPES[c.customer_type]) : c.customer_type, c.last_sale_at ? t("last bought {date}", { date: formatDate(c.last_sale_at, ctx.settings.timezone) }) : null].filter(Boolean).reduce<React.ReactNode[]>((acc, x, i) => (i ? [...acc, " · ", x] : [x]), [])}
+                    </span>
+                  </Link>
+                  <span className="text-end">
+                    {owes ? <span className={cn("block text-[16px] font-semibold tabular-nums", over && "text-danger")}><bdi dir="ltr">{formatRupees(c.balance)}</bdi></span> : <span className="block text-[14px] text-subtle">{Number(c.balance) < 0 ? t("paid in advance") : t("nothing owed")}</span>}
+                    {owes ? <span className={cn("block text-[12px]", over ? "text-danger" : "text-muted")}>{over ? t("over their limit") : t("owes you")}</span> : null}
+                  </span>
+                  {owes ? <ContactButtons name={c.name} phone={c.phone} shop={ctx.settings.name} amount={c.balance} compact /> : null}
+                </li>
+              );
+            })}
+          </ul>
         )}
         {data.page > 1 || data.hasMore ? (
           <div className="flex justify-between border-t border-border p-3 text-sm">

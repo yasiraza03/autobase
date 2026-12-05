@@ -2,13 +2,15 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { Bell, ChevronDown, FlaskConical, LogOut, Shield, UserRound } from "lucide-react";
 import { withTenant } from "@/db/tenant";
-import { Sidebar, MobileNav } from "@/components/shell/sidebar";
+import { Sidebar, BottomNav } from "@/components/shell/sidebar";
+import { HelpButton } from "@/components/shell/help-button";
 import { CommandPalette, SearchTrigger } from "@/components/shell/command-palette";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { OfflineIndicator } from "@/components/shell/offline-indicator";
 import { LanguageMenu } from "@/components/shell/language-menu";
 import { getT } from "@/i18n/server";
 import { initials } from "@/lib/text";
+import { LogoMark } from "@/components/brand/logo";
 import { requireTenant } from "@/server/context";
 import { permissionsFor, ROLE_LABELS } from "@/server/permissions";
 import { unreadCount } from "@/server/modules/notifications/service";
@@ -32,7 +34,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </div>
         ) : null}
         <header className="no-print sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-border bg-bg/92 px-4 backdrop-blur-sm lg:px-6">
-          <MobileNav permissions={permissions} />
+          <Link href="/dashboard" className="shrink-0 lg:hidden" aria-label={t("Home")}><LogoMark className="h-8 w-8" /></Link>
           <div className="min-w-0 flex-1"><SearchTrigger /></div>
           <OfflineIndicator />
           <span className="hidden sm:block"><ThemeToggle /></span>
@@ -79,9 +81,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             </div>
           </details>
         </header>
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-40 pt-5 lg:px-8 lg:pb-24 lg:pt-6">{children}</main>
       </div>
       <CommandPalette permissions={permissions} />
+      <BottomNav permissions={permissions} />
+      <HelpButton permissions={permissions} whatsapp={process.env.SUPPORT_WHATSAPP} phone={process.env.SUPPORT_PHONE} />
     </div>
   );
 }

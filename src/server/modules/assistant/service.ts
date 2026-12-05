@@ -12,7 +12,9 @@ import { can, type ServiceContext } from "@/server/authz";
 import type { Permission } from "@/server/permissions";
 import { compatibilityForVehicle, extractYear, loadModelIndex, matchVehicles, searchParts, searchProducts, stripVehicleAndYear } from "../catalog/search";
 import { createPurchaseOrder } from "../purchasing/service";
-import { deadStock, receivablesAgeingSafe, replenishment, salesKpis } from "./queries";
+import { customersByName, deadStock, receivablesAgeingSafe, replenishment, runningLow, salesKpis } from "./queries";
+import { formatRupees } from "@/lib/money";
+import { whatsappHref } from "@/lib/phone";
 import { ASSISTANT_EXAMPLES, classify, type Intent } from "./intents";
 
 export type AssistantBlock =
@@ -51,10 +53,10 @@ const SALES_NONE = {
 } as const;
 
 const SALES_SOME = {
-  today: msg("{n} sales today, net {amount}."),
-  yesterday: msg("{n} sales yesterday, net {amount}."),
-  week: msg("{n} sales in the last 7 days, net {amount}."),
-  month: msg("{n} sales this month, net {amount}."),
+  today: msg("Today you sold {amount} ({n} bills)."),
+  yesterday: msg("Yesterday you sold {amount} ({n} bills)."),
+  week: msg("In the last 7 days you sold {amount} ({n} bills)."),
+  month: msg("This month you sold {amount} ({n} bills)."),
 } as const;
 
 function need(ctx: ServiceContext, p: Permission) {
@@ -71,7 +73,61 @@ export async function answer(tx: Tx, ctx: ServiceContext, sessionId: string, que
   const cur = ctx.tenant.currency;
   switch (intent.kind) {
     case "help":
-      return { intent: intent.kind, text: t("I can look up compatible parts, stock, prices, slow movers, replenishment and sales. I only use your recorded data and never guess compatibility."), blocks: [{ type: "suggestions", items: ASSISTANT_EXAMPLES }] };
+      return { intent: intent.kind, text: t("Ask me about your sales, who owes you, what is running low, or which part fits a vehicle. You can type or speak, in Urdu or English. I only use what's recorded in your shop and never guess."), blocks: [{ type: "suggestions", items: ASSISTANT_EXAMPLES }] };
+
+    case "who_owes": {
+      need(ctx, "customers.view");
+      const rows = await receivablesAgeingSafe(tx, ctx);
+      if (!rows.length) return { intent: intent.kind, text: t("Nobody owes you money right now."), blocks: [] };
+      const total = rows.reduce((s, r) => s + toMinor(r.balance), BigInt(0));
+      return {
+        intent: intent.kind,
+        text: rows.length === 1 ? t("1 person owes you {amount}.", { amount: formatRupees(total, cur) }) : t("{n} people owe you {amount} in total.", { n: rows.length, amount: formatRupees(total, cur) }),
+        blocks: [
+          {
+            type: "table",
+            columns: [t("Customer"), t("Phone"), t("Owes you"), t("Unpaid for 30+ days")],
+            rows: rows.slice(0, 50).map((r) => [r.name, r.phone ?? "—", formatRupees(r.balance, cur), toMinor(r.d31_60) + toMinor(r.d61_90) + toMinor(r.d90_plus) > BigInt(0) ? formatRupees(toMinor(r.d31_60) + toMinor(r.d61_90) + toMinor(r.d90_plus), cur) : "—"]),
+            links: rows.slice(0, 50).map((r) => `/customers/${r.party_id}`),
+          },
+        ],
+      };
+    }
+
+    case "customer_balance": {
+      need(ctx, "customers.view");
+      const found = await customersByName(tx, ctx, intent.name);
+      if (!found.length) return { intent: intent.kind, text: t("I couldn't find a customer named \"{name}\". Check the spelling, or open Customers & credit.", { name: intent.name }), blocks: [{ type: "list", items: [{ label: t("Open Customers & credit"), href: `/customers?q=${encodeURIComponent(intent.name)}` }] }] };
+      if (found.length > 1 && found[0].name.toLowerCase() !== intent.name.toLowerCase()) {
+        return {
+          intent: intent.kind,
+          text: t("I found {n} customers with that name. Which one?", { n: found.length }),
+          blocks: [{ type: "list", items: found.map((c) => ({ label: c.name, href: `/customers/${c.id}`, meta: c.phone ?? undefined, badge: Number(c.balance) > 0 ? t("owes {amount}", { amount: formatRupees(c.balance, cur) }) : undefined, tone: Number(c.balance) > 0 ? ("warning" as const) : undefined })) }],
+        };
+      }
+      const c = found[0];
+      const bal = toMinor(c.balance);
+      const reminder = bal > BigInt(0) ? whatsappHref(c.phone, t("Assalam o Alaikum {name}, a reminder from {shop}: {amount} is due on your account. Thank you.", { name: c.name, shop: ctx.tenant.name, amount: formatRupees(c.balance, cur) })) : null;
+      return {
+        intent: intent.kind,
+        text: bal > BigInt(0) ? t("{name} owes you {amount}.", { name: c.name, amount: formatRupees(c.balance, cur) }) : bal < BigInt(0) ? t("{name} has {amount} extra with you (they paid in advance).", { name: c.name, amount: formatRupees(-bal, cur) }) : t("{name} doesn't owe you anything.", { name: c.name }),
+        blocks: [{ type: "list", items: [{ label: t("Open {name}'s account", { name: c.name }), href: `/customers/${c.id}` }, ...(reminder ? [{ label: t("Send a reminder on WhatsApp"), href: reminder }] : [])] }],
+      };
+    }
+
+    case "running_low": {
+      need(ctx, "products.view");
+      const rows = await runningLow(tx, ctx, 30);
+      if (!rows.length) return { intent: intent.kind, text: t("Nothing is running low. Set a warning level on an item to be told when it's running low."), blocks: [] };
+      return {
+        intent: intent.kind,
+        text: rows.length === 1 ? t("1 item is running low or finished.") : t("{n} items are running low or finished.", { n: rows.length }),
+        blocks: [
+          { type: "list", items: rows.map((r) => ({ label: r.name, href: `/products/${r.product_id}`, badge: r.on_hand <= 0 ? t("Finished") : t("{n} left", { n: r.on_hand }), tone: (r.on_hand <= 0 ? "danger" : "warning") as "danger" | "warning", meta: r.sold_30d ? t("{n} sold in 30 days", { n: r.sold_30d }) : undefined })) },
+          ...(can(ctx, "purchases.manage") ? [{ type: "suggestions" as const, items: [msg("Draft purchase orders for low stock items")] }] : []),
+        ],
+      };
+    }
 
     case "sales_summary": {
       need(ctx, "dashboard.view");
@@ -88,7 +144,7 @@ export async function answer(tx: Tx, ctx: ServiceContext, sessionId: string, que
       const showProfit = can(ctx, "reports.financial") || can(ctx, "products.view_cost");
       return {
         intent: intent.kind,
-        text: k.sale_count === 0 ? t(SALES_NONE[intent.period]) : t(SALES_SOME[intent.period], { n: k.sale_count, amount: formatMoney(k.net_sales, cur) }),
+        text: k.sale_count === 0 ? t(SALES_NONE[intent.period]) : t(SALES_SOME[intent.period], { n: k.sale_count, amount: formatRupees(k.net_sales, cur) }),
         blocks: [
           {
             type: "table",

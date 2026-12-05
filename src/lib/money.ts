@@ -77,6 +77,12 @@ export function formatMoney(value: string | Minor | null | undefined, currency =
   return `${negative ? "−" : ""}${symbol} ${grouped}.${frac}`;
 }
 
+/** For plain, big numbers people read at a glance: "Rs 12,500" (paisa shown only when there are some). */
+export function formatRupees(value: string | Minor | null | undefined, currency = "PKR"): string {
+  const full = formatMoney(value, currency);
+  return full.endsWith(".00") ? full.slice(0, -3) : full;
+}
+
 /** Compact display for KPI tiles: "Rs 1.25M", "Rs 12.5K". */
 export function formatMoneyCompact(value: string | Minor | null | undefined, currency = "PKR"): string {
   const minor = typeof value === "bigint" ? value : toMinor(value ?? "0");

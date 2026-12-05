@@ -227,6 +227,18 @@
   }
 }
 
+/* Touch screens: finger-sized controls (44px), and 16px text in inputs so phones
+   don't zoom in while typing. Mouse layouts keep their compact sizes. */
+@media (pointer: coarse) {
+  .ab-btn,
+  .ab-control {
+    min-height: 2.75rem;
+  }
+  .ab-control {
+    font-size: 16px;
+  }
+}
+
 @media print {
   body {
     background: #fff;

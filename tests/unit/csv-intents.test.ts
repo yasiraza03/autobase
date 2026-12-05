@@ -41,6 +41,25 @@ describe("assistant intents", () => {
   ])("%s → %s", (q, kind) => {
     expect(classify(q).kind).toBe(kind);
   });
+  it.each([
+    ["How much did I sell today?", { kind: "sales_summary", period: "today" }],
+    ["aaj kitna paisa kamaya?", { kind: "sales_summary", period: "today" }],
+    ["kal kitni sale hui thi?", { kind: "sales_summary", period: "yesterday" }],
+    ["آج کتنی سیل ہوئی؟", { kind: "sales_summary", period: "today" }],
+    ["اس مہینے کتنی فروخت ہوئی", { kind: "sales_summary", period: "month" }],
+    ["Who owes me money?", { kind: "who_owes" }],
+    ["kon kon udhaar de kar gaya hai?", { kind: "who_owes" }],
+    ["کس کس پر میرا ادھار ہے؟", { kind: "who_owes" }],
+    ["Ahmed ka kitna udhaar baqi hai?", { kind: "customer_balance", name: "Ahmed" }],
+    ["how much does Bilal Khan owe", { kind: "customer_balance", name: "Bilal Khan" }],
+    ["احمد کا کتنا ادھار ہے", { kind: "customer_balance", name: "احمد" }],
+    ["mera kitna udhaar hai", { kind: "who_owes" }],
+    ["mera konsa saman khatam hone wala hai?", { kind: "running_low" }],
+    ["What is running low?", { kind: "running_low" }],
+    ["کون سا سامان ختم ہونے والا ہے؟", { kind: "running_low" }],
+  ])("everyday: %s", (q, intent) => {
+    expect(classify(q)).toEqual(intent);
+  });
   it("reads day counts for dead stock", () => {
     expect(classify("products with no sales in 30 days")).toEqual({ kind: "dead_stock", days: 30 });
   });

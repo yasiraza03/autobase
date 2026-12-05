@@ -131,9 +131,20 @@ export async function findDuplicates(
     .limit(5);
 }
 
+/** Next free automatic code: ITEM-0001, ITEM-0002, … (for people who don't use their own codes). */
+async function nextItemCode(tx: Executor, ctx: ServiceContext): Promise<string> {
+  const [row] = rowsOf<{ n: number | null }>(
+    await tx.execute(sql`select max(substring(sku from 6)::int) as n from products where tenant_id = ${ctx.tenantId} and sku ~ '^ITEM-[0-9]{1,9}$'`),
+  );
+  return `ITEM-${String((row?.n ?? 0) + 1).padStart(4, "0")}`;
+}
+
 export async function createProduct(tx: Tx, ctx: ServiceContext, input: unknown) {
   assertCan(ctx, "products.manage");
-  const d = parseProduct(input);
+  const raw = (input ?? {}) as Record<string, unknown>;
+  // The code is optional: leave it empty and one is made.
+  const withSku = typeof raw.sku === "string" && raw.sku.trim() ? raw : { ...raw, sku: await nextItemCode(tx, ctx) };
+  const d = parseProduct(withSku);
   await assertRefs(tx, ctx, d);
   const brandId = await resolveBrand(tx, ctx, d.brandId, d.brandName);
   const dups = await findDuplicates(tx, ctx, { ...d, brandId });

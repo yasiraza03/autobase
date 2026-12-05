@@ -6,7 +6,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "ink"
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const base =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm font-medium tracking-[-0.005em] transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-precise)] active:translate-y-px disabled:pointer-events-none disabled:opacity-45 select-none";
+  "ab-btn inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm font-medium tracking-[-0.005em] transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-precise)] active:translate-y-px disabled:pointer-events-none disabled:opacity-45 select-none";
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-accent text-accent-fg hover:bg-accent-hover",
   secondary: "bg-surface text-fg border border-border-strong/70 hover:border-fg/40 hover:bg-surface-2",

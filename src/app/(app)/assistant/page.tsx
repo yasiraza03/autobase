@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bot, MessageSquarePlus, Send } from "lucide-react";
+import { Bot, MessageSquarePlus } from "lucide-react";
 import { pageData } from "@/server/page-data";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
-import { ActionForm, SubmitButton } from "@/components/ui/form-client";
+import { AskBox } from "@/components/ui/ask-box";
 import { PageHeader } from "@/components/ui/misc";
 import { getT } from "@/i18n/server";
 import { requireTenant } from "@/server/context";
@@ -16,7 +15,7 @@ import { msg } from "@/i18n/msg";
 import { askAction, askSuggestionAction, decideAssistantAction, newConversationAction } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT())("Parts assistant") };
+  return { title: (await getT())("Ask a question") };
 }
 
 const ACTION_STATUS: Record<string, string> = { proposed: msg("Proposed"), confirmed: msg("Confirmed"), rejected: msg("Dismissed") };
@@ -47,7 +46,7 @@ async function Blocks({ blocks }: { blocks: AssistantBlock[] }) {
             <ul key={i} className="mt-2 space-y-1">
               {b.items.map((it, ii) => (
                 <li key={ii} className="flex flex-wrap items-center gap-2 text-sm">
-                  {it.href ? <Link href={it.href} className="font-medium text-accent hover:underline">{it.label}</Link> : <span className="font-medium">{it.label}</span>}
+                  {it.href ? (/^https?:/.test(it.href) ? <a href={it.href} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">{it.label}</a> : <Link href={it.href} className="font-medium text-accent hover:underline">{it.label}</Link>) : <span className="font-medium">{it.label}</span>}
                   {it.badge ? <Badge tone={it.tone ?? "neutral"}>{it.badge}</Badge> : null}
                   {it.meta ? <span className="text-xs text-muted">{it.meta}</span> : null}
                 </li>
@@ -60,7 +59,7 @@ async function Blocks({ blocks }: { blocks: AssistantBlock[] }) {
             {b.items.map((s) => (
               <form key={s} action={askSuggestionAction}>
                 <input type="hidden" name="question" value={s} />
-                <button className="rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted hover:border-accent hover:text-accent">{t(s)}</button>
+                <button className="min-h-10 rounded-full border border-border bg-surface px-4 py-1.5 text-[14px] text-fg hover:border-accent hover:text-accent">{t(s)}</button>
               </form>
             ))}
           </div>
@@ -92,10 +91,10 @@ export default async function AssistantPage() {
   const t = await getT();
   const msgs = await pageData(ctx, (tx) => history(tx, ctx));
   return (
-    <div className="flex h-[calc(100dvh-8rem)] flex-col">
+    <div className="flex h-[calc(100dvh-13rem)] min-h-[28rem] flex-col lg:h-[calc(100dvh-9rem)]">
       <PageHeader
-        title={t("Parts assistant")}
-        description={t("Ask about compatibility, stock, prices, slow movers and sales. Answers come only from your recorded data — it never guesses fitment and can't change anything without your confirmation.")}
+        title={t("Ask a question")}
+        description={t("Type or speak, in Urdu or English. Answers come only from what's recorded in your shop. Nothing changes without your OK.")}
         actions={msgs.length ? <form action={newConversationAction}><Button type="submit" size="sm"><MessageSquarePlus className="h-4 w-4" /> {t("New conversation")}</Button></form> : null}
       />
       <Card className="flex min-h-0 flex-1 flex-col">
@@ -104,18 +103,18 @@ export default async function AssistantPage() {
             {msgs.length === 0 ? (
               <div className="py-10 text-center">
                 <Bot className="mx-auto h-10 w-10 text-subtle" />
-                <p className="mt-3 text-sm text-muted">{t("Try one of these:")}</p>
+                <p className="mt-3 text-[15px] text-muted">{t("Tap a question, or ask your own below:")}</p>
                 <Blocks blocks={[{ type: "suggestions", items: ASSISTANT_EXAMPLES }]} />
               </div>
             ) : null}
             {msgs.map((m) =>
               m.role === "user" ? (
-                <div key={m.id} className="flex justify-end"><div className="max-w-[80%] rounded-2xl rounded-ee-sm bg-ink px-4 py-2 text-sm text-ink-fg">{m.content}</div></div>
+                <div key={m.id} className="flex justify-end"><div className="max-w-[80%] rounded-2xl rounded-ee-sm bg-ink px-4 py-2 text-[15px] text-ink-fg" dir="auto">{m.content}</div></div>
               ) : (
                 <div key={m.id} className="flex gap-3">
                   <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent"><Bot className="h-4 w-4" /></div>
                   <div className="min-w-0 max-w-[90%] flex-1">
-                    <p className="text-sm">{m.content}</p>
+                    <p className="text-[15px] font-medium leading-relaxed">{m.content}</p>
                     {m.payload?.blocks?.length ? <Blocks blocks={m.payload.blocks} /> : null}
                     {m.payload?.action ? <ActionCard action={m.payload.action} /> : null}
                   </div>
@@ -124,12 +123,9 @@ export default async function AssistantPage() {
             )}
           </div>
         </div>
-        <ActionForm action={askAction} resetOnSuccess className="border-t border-border p-3">
-          <div className="flex gap-2">
-            <Input name="question" required minLength={2} maxLength={500} autoFocus autoComplete="off" placeholder={t("e.g. Which brake pads fit Suzuki Mehran 2015?")} aria-label={t("Ask the assistant")} />
-            <SubmitButton pendingLabel={t("Thinking…")}><Send className="h-4 w-4 rtl:-scale-x-100" /> {t("Ask")}</SubmitButton>
-          </div>
-        </ActionForm>
+        <div className="border-t border-border p-3">
+          <AskBox action={askAction} autoFocus placeholder={t("e.g. Who owes me money? / Aaj kitna kamaya?")} />
+        </div>
       </Card>
     </div>
   );

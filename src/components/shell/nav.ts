@@ -1,43 +1,43 @@
-import { BarChart3, Bot, Boxes, Building2, Car, ClipboardCheck, Gauge, Package, ReceiptText, Settings, ShoppingCart, Truck, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { BarChart3, Boxes, Building2, Car, ClipboardCheck, Home, MessageCircleQuestion, Package, ReceiptText, Settings, ShoppingCart, Truck, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import type { Permission } from "@/server/permissions";
 import { msg } from "@/i18n/msg";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; permission?: Permission; keywords?: string; shortcut?: string };
 export type NavSection = { label?: string; items: NavItem[] };
 
+/**
+ * Plain words, everyday things first. Labels name what people do or look for
+ * ("Sell", "Customers & credit"), not software modules. Keywords include the
+ * Roman Urdu words shopkeepers use, for the search box.
+ */
 export const NAV: NavSection[] = [
   {
     items: [
-      { href: "/dashboard", label: msg("Overview"), icon: Gauge, permission: "dashboard.view", keywords: "home dashboard kpi" },
-      { href: "/pos", label: msg("Point of sale"), icon: ShoppingCart, permission: "sales.create", keywords: "sell checkout counter billing", shortcut: "F2" },
+      { href: "/dashboard", label: msg("Home"), icon: Home, permission: "dashboard.view", keywords: "home dashboard today aaj hisaab overview" },
+      { href: "/pos", label: msg("Sell"), icon: ShoppingCart, permission: "sales.create", keywords: "sell pos sale bill bechna becho counter checkout billing", shortcut: "F2" },
+      { href: "/customers", label: msg("Customers & credit"), icon: Users, permission: "customers.view", keywords: "customers udhaar udhar khata grahak gahak credit baqi mechanics workshops" },
+      { href: "/products", label: msg("Items & prices"), icon: Package, permission: "products.view", keywords: "products items saman maal stock price qeemat sku barcode" },
+      { href: "/sales", label: msg("Past sales"), icon: ReceiptText, permission: "sales.view", keywords: "sales bills invoices receipts returns wapsi" },
+      { href: "/expenses", label: msg("Expenses"), icon: Wallet, permission: "expenses.manage", keywords: "expenses kharcha kharche rent kiraya salary bijli" },
+      { href: "/assistant", label: msg("Ask a question"), icon: MessageCircleQuestion, permission: "assistant.use", keywords: "ask question help sawal poochna assistant" },
     ],
   },
   {
-    label: msg("Catalog"),
+    label: msg("Buying stock"),
     items: [
-      { href: "/parts", label: msg("Parts intelligence"), icon: Wrench, permission: "catalog.view", keywords: "fitment compatibility search vehicle part number oem" },
-      { href: "/parts/vehicles", label: msg("Vehicles"), icon: Car, permission: "catalog.view", keywords: "make model generation variant" },
-      { href: "/parts/fitment", label: msg("Fitment review"), icon: ClipboardCheck, permission: "catalog.view", keywords: "verify dispute evidence queue" },
-      { href: "/products", label: msg("Products"), icon: Package, permission: "products.view", keywords: "sku items price barcode" },
-      { href: "/inventory", label: msg("Inventory"), icon: Boxes, permission: "inventory.view", keywords: "stock movements transfers counts warehouse" },
+      { href: "/purchases", label: msg("Purchases"), icon: Truck, permission: "purchases.view", keywords: "purchase orders kharidari maal mangwana receive" },
+      { href: "/suppliers", label: msg("Suppliers"), icon: Building2, permission: "suppliers.view", keywords: "suppliers vendors dealer payables" },
     ],
   },
   {
-    label: msg("Trade"),
+    label: msg("More tools"),
     items: [
-      { href: "/sales", label: msg("Sales"), icon: ReceiptText, permission: "sales.view", keywords: "invoices receipts returns voids" },
-      { href: "/purchases", label: msg("Purchases"), icon: Truck, permission: "purchases.view", keywords: "purchase orders grn receive" },
-      { href: "/suppliers", label: msg("Suppliers"), icon: Building2, permission: "suppliers.view", keywords: "vendors payables" },
-      { href: "/customers", label: msg("Customers"), icon: Users, permission: "customers.view", keywords: "workshops mechanics credit receivables" },
-      { href: "/expenses", label: msg("Expenses"), icon: Wallet, permission: "expenses.manage", keywords: "rent salaries utilities costs" },
-    ],
-  },
-  {
-    label: msg("Insight"),
-    items: [
-      { href: "/reports", label: msg("Reports"), icon: BarChart3, permission: "reports.view", keywords: "profit dead stock valuation analytics" },
-      { href: "/assistant", label: msg("Parts assistant"), icon: Bot, permission: "assistant.use", keywords: "ask question help ai" },
-      { href: "/settings", label: msg("Settings"), icon: Settings, keywords: "business team warehouses payment methods security audit" },
+      { href: "/inventory", label: msg("Stock count & moves"), icon: Boxes, permission: "inventory.view", keywords: "inventory stock ginti count transfer warehouse godown" },
+      { href: "/parts", label: msg("Find a part"), icon: Wrench, permission: "catalog.view", keywords: "parts purza fitment compatibility vehicle part number oem" },
+      { href: "/parts/vehicles", label: msg("Vehicles"), icon: Car, permission: "catalog.view", keywords: "vehicles gari gaari bike make model" },
+      { href: "/parts/fitment", label: msg("Check part fitting"), icon: ClipboardCheck, permission: "catalog.view", keywords: "fitment verify dispute evidence" },
+      { href: "/reports", label: msg("Reports"), icon: BarChart3, permission: "reports.view", keywords: "reports hisaab profit munafa dead stock valuation" },
+      { href: "/settings", label: msg("Settings"), icon: Settings, keywords: "settings business team staff warehouses payment methods security password" },
     ],
   },
 ];
@@ -45,4 +45,11 @@ export const NAV: NavSection[] = [
 export function visibleNav(permissions: readonly string[]): NavSection[] {
   const set = new Set(permissions);
   return NAV.map((s) => ({ ...s, items: s.items.filter((i) => !i.permission || set.has(i.permission)) })).filter((s) => s.items.length > 0);
+}
+
+/** The phone bottom bar: the four things people do every day. "More" opens the full menu. */
+const TAB_HREFS = ["/dashboard", "/pos", "/customers", "/products"];
+export function bottomTabs(permissions: readonly string[]): NavItem[] {
+  const all = visibleNav(permissions).flatMap((s) => s.items);
+  return TAB_HREFS.map((h) => all.find((i) => i.href === h)).filter((i): i is NavItem => Boolean(i));
 }

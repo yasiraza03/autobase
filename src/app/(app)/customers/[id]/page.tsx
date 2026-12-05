@@ -11,6 +11,7 @@ import { DescList, Money, Notice, PageHeader, Stat } from "@/components/ui/misc"
 import { Table, TBody, Td, Th, THead, Tr } from "@/components/ui/table";
 import { PaymentForm } from "@/components/parties/party-form";
 import { Statement } from "@/components/parties/statement";
+import { ContactButtons } from "@/components/parties/contact-buttons";
 import { CUSTOMER_TYPES } from "@/components/domain/labels";
 import { formatDateTime } from "@/lib/dates";
 import { can, requireTenant } from "@/server/context";
@@ -47,11 +48,12 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
   return (
     <div>
       <PageHeader
-        crumbs={[{ href: "/customers", label: t("Customers") }, { label: c.name }]}
+        crumbs={[{ href: "/customers", label: t("Customers & credit") }, { label: c.name }]}
         title={<span className="flex items-center gap-2">{c.name} <Badge>{CUSTOMER_TYPES[c.customerType] ? t(CUSTOMER_TYPES[c.customerType]) : c.customerType}</Badge></span>}
         description={[c.phone, c.city].filter(Boolean).join(" · ") || undefined}
         actions={
           <>
+            <ContactButtons name={c.name} phone={c.phone} shop={ctx.settings.name} amount={c.balance} />
             {can(ctx, "customers.manage") ? <ButtonLink href={`/customers/${c.id}/edit`}><Pencil className="h-4 w-4" /> {t("Edit")}</ButtonLink> : null}
             {can(ctx, "sales.create") ? <ButtonLink href="/pos" variant="primary"><ShoppingCart className="h-4 w-4" /> {t("New sale")}</ButtonLink> : null}
           </>
@@ -59,15 +61,15 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
       />
       {sp.created ? <div className="mb-4"><Notice tone="success">{t("Customer added.")}</Notice></div> : null}
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Stat label={balance < 0 ? t("Credit in their favour") : t("Balance owed")} value={<Money value={balance < 0 ? String(-balance) : c.balance} />} tone={available !== null && available < 0 ? "danger" : undefined} definition={t("Sales on credit minus payments and returns, from this customer's subledger.")} />
+        <Stat label={balance < 0 ? t("Paid in advance") : t("Owes you")} value={<Money value={balance < 0 ? String(-balance) : c.balance} />} tone={available !== null && available < 0 ? "danger" : undefined} definition={t("Everything they bought on credit, minus what they paid back and returned.")} />
         <Stat label={t("Credit limit")} value={c.creditLimit === null ? t("No limit") : <Money value={c.creditLimit} />} />
-        <Stat label={t("Available credit")} value={available === null ? "—" : <Money value={available.toFixed(2)} />} tone={available !== null && available < 0 ? "danger" : undefined} sub={c.paymentTermsDays ? t("{n}-day terms", { n: c.paymentTermsDays }) : undefined} />
+        <Stat label={t("Can still take on credit")} value={available === null ? "—" : <Money value={available.toFixed(2)} />} tone={available !== null && available < 0 ? "danger" : undefined} sub={c.paymentTermsDays ? t("{n}-day terms", { n: c.paymentTermsDays }) : undefined} />
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="order-2 space-y-6 lg:order-1 lg:col-span-2">
           <Card>
-            <CardHeader title={t("Statement")} description={t("Operational subledger — newest first. Not an audited accounting statement.")} />
-            <Statement lines={data.statement} tz={tz} debitLabel={t("Charged")} creditLabel={t("Paid / credited")} />
+            <CardHeader title={t("Account history")} description={t("Every bill and payment, newest first.")} />
+            <Statement lines={data.statement} tz={tz} debitLabel={t("Bought on credit")} creditLabel={t("Paid back")} />
           </Card>
           {data.sales.length ? (
             <Card>
@@ -89,11 +91,11 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
             </Card>
           ) : null}
         </div>
-        <div className="space-y-6">
+        <div className="order-1 space-y-6 lg:order-2">
           {data.methods.length ? (
             <Card>
-              <CardHeader title={t("Collect payment")} description={t("Partial payments are fine. Overpaying leaves a credit.")} />
-              <CardBody><PaymentForm action={customerPaymentAction} partyId={c.id} methods={data.methods} label={t("Record payment")} /></CardBody>
+              <CardHeader title={t("Take payment")} description={t("Write down money they paid you. Part payments are fine.")} />
+              <CardBody><PaymentForm action={customerPaymentAction} partyId={c.id} methods={data.methods} label={t("Save payment")} /></CardBody>
             </Card>
           ) : null}
           <Card>

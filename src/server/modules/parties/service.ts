@@ -131,7 +131,7 @@ export async function listCustomers(tx: Executor, ctx: ServiceContext, opts: { q
         ${q ? sql`and (c.name ilike ${"%" + q + "%"} or c.phone ilike ${"%" + q + "%"})` : sql``}
         ${opts.type ? sql`and c.customer_type = ${opts.type}` : sql``}
         ${opts.withBalance ? sql`and exists (select 1 from customer_ledger_entries l where l.customer_id = c.id group by l.customer_id having sum(debit-credit) > 0)` : sql``}
-      order by c.name
+      order by ${opts.withBalance ? sql`balance desc, c.name` : sql`c.name`}
       limit ${pageSize + 1} offset ${(page - 1) * pageSize}`),
   );
   return { rows: rows.slice(0, pageSize), hasMore: rows.length > pageSize, page };

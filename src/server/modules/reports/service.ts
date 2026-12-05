@@ -227,6 +227,30 @@ export async function replenishment(tx: Executor, ctx: ServiceContext, limit = 2
   );
 }
 
+/**
+ * Items to restock, for the home screen: at or below their warning level, or sold
+ * out after selling recently. Items never stocked or sold aren't listed.
+ */
+export async function runningLow(tx: Executor, ctx: ServiceContext, limit = 6) {
+  return rowsOf<{ product_id: string; sku: string; name: string; on_hand: number; min_stock: number; sold_30d: number }>(
+    await tx.execute(sql`
+      with st as (
+        select p.id, p.sku, p.name, p.min_stock, coalesce(sum(b.qty_on_hand),0)::int as on_hand
+        from products p left join inventory_balances b on b.product_id = p.id
+        where p.tenant_id = ${ctx.tenantId} and p.is_active group by p.id
+      ), sold as (
+        select m.product_id, coalesce(sum(-m.qty),0)::int as sold_30d, max(m.created_at) as last_sale
+        from stock_movements m where m.tenant_id = ${ctx.tenantId} and m.movement_type = 'sale' and m.created_at > now() - interval '90 days'
+        group by m.product_id
+      )
+      select st.id as product_id, st.sku, st.name, st.on_hand, st.min_stock, coalesce(sold.sold_30d, 0) as sold_30d
+      from st left join sold on sold.product_id = st.id
+      where (st.min_stock > 0 and st.on_hand <= st.min_stock) or (st.on_hand <= 0 and sold.product_id is not null)
+      order by (st.on_hand <= 0) desc, coalesce(sold.sold_30d, 0) desc, (st.on_hand - st.min_stock)
+      limit ${limit}`),
+  );
+}
+
 export async function frequentlyOutOfStock(tx: Executor, ctx: ServiceContext, r: Range) {
   return rowsOf<{ product_id: string; sku: string; name: string; stockouts: number }>(
     await tx.execute(sql`

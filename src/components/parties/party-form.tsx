@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/ui/form-client";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import type { ActionState } from "@/server/action";
@@ -12,8 +13,14 @@ export async function PartyForm({ kind, action, values = {} }: { kind: "customer
   return (
     <ActionForm action={action} className="grid gap-4 sm:grid-cols-2">
       {v.id ? <input type="hidden" name="id" value={v.id} /> : null}
-      <Field label={t("Name")} name="name" required className="sm:col-span-2"><Input id="name" name="name" defaultValue={v.name} required autoFocus /></Field>
-      <Field label={t("Phone")} name="phone"><Input id="phone" name="phone" type="tel" defaultValue={v.phone ?? ""} placeholder={"+92 3xx xxxxxxx"} /></Field>
+      <Field label={t("Name")} name="name" required><Input id="name" name="name" defaultValue={v.name} required autoFocus /></Field>
+      <Field label={t("Mobile number")} name="phone" hint={t("For calls and WhatsApp reminders.")}><Input id="phone" name="phone" type="tel" inputMode="tel" defaultValue={v.phone ?? ""} placeholder={"03xx xxxxxxx"} /></Field>
+      {isNew ? <Field label={t("Opening balance")} name="openingBalance" hint={kind === "customer" ? t("What they already owe you.") : t("What you already owe them.")}><Input id="openingBalance" name="openingBalance" inputMode="decimal" placeholder="0" /></Field> : null}
+      <details className="group sm:col-span-2" open={!isNew}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-accent [&::-webkit-details-marker]:hidden">
+          <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" /> {t("More details (optional)")}
+        </summary>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
       <Field label={t("City")} name="city"><Input id="city" name="city" defaultValue={v.city ?? ""} /></Field>
       {kind === "customer" ? (
         <Field label={t("Type")} name="customerType">
@@ -36,10 +43,11 @@ export async function PartyForm({ kind, action, values = {} }: { kind: "customer
           <Select id="verificationStatus" name="verificationStatus" defaultValue={v.verificationStatus ?? "unverified"}><option value="unverified">{t("Unverified")}</option><option value="verified">{t("Verified")}</option></Select>
         </Field>
       ) : null}
-      {isNew ? <Field label={t("Opening balance")} name="openingBalance" hint={kind === "customer" ? t("What they already owe you.") : t("What you already owe them.")}><Input id="openingBalance" name="openingBalance" inputMode="decimal" /></Field> : null}
       <Field label={t("Address")} name="address" className="sm:col-span-2"><Textarea id="address" name="address" rows={2} defaultValue={v.address ?? ""} /></Field>
       <Field label={t("Notes")} name="notes" className="sm:col-span-2"><Textarea id="notes" name="notes" rows={2} defaultValue={v.notes ?? ""} /></Field>
-      <div className="sm:col-span-2"><SubmitButton pendingLabel={t("Saving…")}>{isNew ? (kind === "customer" ? t("Add customer") : t("Add supplier")) : t("Save changes")}</SubmitButton></div>
+        </div>
+      </details>
+      <div className="sm:col-span-2"><SubmitButton size="lg" pendingLabel={t("Saving…")}>{isNew ? (kind === "customer" ? t("Add customer") : t("Add supplier")) : t("Save changes")}</SubmitButton></div>
     </ActionForm>
   );
 }
@@ -50,11 +58,11 @@ export async function PaymentForm({ action, partyId, methods, label }: { action:
     <ActionForm action={action} resetOnSuccess className="grid gap-3">
       <input type="hidden" name="partyId" value={partyId} />
       <div className="grid grid-cols-2 gap-3">
-        <Field label={t("Amount")} name="amount"><Input id="amount" name="amount" inputMode="decimal" required /></Field>
-        <Field label={t("Method")} name="methodId"><Select id="methodId" name="methodId">{methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
+        <Field label={t("Amount (Rs)")} name="amount"><Input id="amount" name="amount" inputMode="decimal" required className="text-lg font-semibold" /></Field>
+        <Field label={t("Paid by")} name="methodId"><Select id="methodId" name="methodId">{methods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
       </div>
-      <Field label={t("Reference")} name="reference"><Input id="reference" name="reference" placeholder={t("Cheque / transaction ID")} /></Field>
-      <SubmitButton pendingLabel={t("Recording…")}>{label}</SubmitButton>
+      <Field label={t("Reference (optional)")} name="reference"><Input id="reference" name="reference" placeholder={t("Cheque / transaction ID")} /></Field>
+      <SubmitButton size="lg" pendingLabel={t("Saving…")}>{label}</SubmitButton>
     </ActionForm>
   );
 }

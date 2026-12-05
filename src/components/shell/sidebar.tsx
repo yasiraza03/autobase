@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { cn } from "@/lib/text";
 import { LogoMark } from "@/components/brand/logo";
 import { useT } from "@/i18n/client";
-import { visibleNav } from "./nav";
+import { bottomTabs, visibleNav } from "./nav";
 
 function isActive(pathname: string, href: string) {
   if (href === "/parts") return pathname === "/parts" || (pathname.startsWith("/parts/") && !pathname.startsWith("/parts/vehicles") && !pathname.startsWith("/parts/fitment"));
@@ -51,13 +51,13 @@ export function Sidebar({ permissions, initialCollapsed, tenantName }: { permiss
                       title={collapsed ? t(item.label) : undefined}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group relative flex h-8 items-center gap-2.5 rounded-sm text-[13.5px] transition-colors",
+                        "group relative flex h-9 items-center gap-2.5 rounded-sm text-[14px] transition-colors",
                         collapsed ? "justify-center" : "px-3",
                         active ? "bg-surface-2 font-medium text-fg" : "text-muted hover:bg-surface-2/70 hover:text-fg",
                       )}
                     >
                       {active ? <span aria-hidden className="absolute inset-y-1.5 start-0 w-[2px] bg-signal" /> : null}
-                      <item.icon className={cn("h-[16px] w-[16px] shrink-0", active ? "text-fg" : "text-subtle group-hover:text-fg")} strokeWidth={1.75} />
+                      <item.icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-fg" : "text-subtle group-hover:text-fg")} strokeWidth={1.75} />
                       {!collapsed ? <span className="truncate">{t(item.label)}</span> : null}
                       {!collapsed && item.shortcut ? <kbd className="ms-auto rounded-sm border border-border px-1 font-mono text-[10px] text-subtle">{item.shortcut}</kbd> : null}
                     </Link>
@@ -75,33 +75,73 @@ export function Sidebar({ permissions, initialCollapsed, tenantName }: { permiss
   );
 }
 
-export function MobileNav({ permissions }: { permissions: string[] }) {
+/** The full menu as a sheet, for phones and tablets. */
+function MenuSheet({ permissions, onClose }: { permissions: string[]; onClose: () => void }) {
+  const t = useT();
+  const pathname = usePathname();
+  const sections = visibleNav(permissions);
+  return (
+    <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t("Menu")}>
+      <div className="absolute inset-0 bg-ink/40" onClick={onClose} />
+      <nav className="absolute inset-y-0 start-0 flex w-[min(20rem,86vw)] flex-col bg-surface shadow-pop">
+        <div className="flex h-14 items-center justify-between border-b border-border px-4">
+          <span className="text-base font-semibold">{t("Menu")}</span>
+          <button onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-sm hover:bg-surface-2" aria-label={t("Close menu")}><X className="h-5 w-5" /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-3">
+          {sections.map((s, i) => (
+            <div key={i} className="mb-4">
+              {s.label ? <p className="px-3 pb-1 text-[13px] font-medium text-subtle">{t(s.label)}</p> : null}
+              {s.items.map((item) => (
+                <Link key={item.href} href={item.href} onClick={onClose} className={cn("relative flex h-12 items-center gap-3 rounded-sm px-3 text-[16px]", isActive(pathname, item.href) ? "bg-surface-2 font-semibold text-fg before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:bg-signal" : "text-fg hover:bg-surface-2")}>
+                  <item.icon className="h-5 w-5 shrink-0 text-muted" /> {t(item.label)}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+/**
+ * Phone and tablet navigation: a bottom bar with the everyday screens (big,
+ * labelled, in thumb reach) and "More" for the rest.
+ */
+export function BottomNav({ permissions }: { permissions: string[] }) {
   const t = useT();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const sections = visibleNav(permissions);
+  const tabs = bottomTabs(permissions);
+  const SHORT: Record<string, string> = { "/customers": t("Customers"), "/products": t("Items") };
   return (
-    <div className="lg:hidden">
-      <button onClick={() => setOpen(true)} className="flex h-9 w-9 items-center justify-center rounded-sm border border-border" aria-label={t("Open menu")}>
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-      </button>
-      {open ? (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={t("Menu")}>
-          <div className="absolute inset-0 bg-ink/40" onClick={() => setOpen(false)} />
-          <nav className="absolute inset-y-0 start-0 w-72 overflow-y-auto bg-surface p-3 shadow-pop">
-            {sections.map((s, i) => (
-              <div key={i} className="mb-3">
-                {s.label ? <p className="label-tech px-3 pb-1.5">{t(s.label)}</p> : null}
-                {s.items.map((item) => (
-                  <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={cn("relative flex h-10 items-center gap-3 rounded-sm px-3 text-sm", isActive(pathname, item.href) ? "bg-surface-2 font-medium text-fg before:absolute before:inset-y-2 before:start-0 before:w-[2px] before:bg-signal" : "text-muted hover:bg-surface-2 hover:text-fg")}>
-                    <item.icon className="h-4 w-4" /> {t(item.label)}
-                  </Link>
-                ))}
-              </div>
-            ))}
-          </nav>
-        </div>
-      ) : null}
-    </div>
+    <>
+      <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/96 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden" aria-label={t("Main")}>
+        <ul className="mx-auto flex max-w-xl">
+          {tabs.map((item) => {
+            const active = isActive(pathname, item.href);
+            const sell = item.href === "/pos";
+            return (
+              <li key={item.href} className="flex-1">
+                <Link href={item.href} aria-current={active ? "page" : undefined} className={cn("flex h-16 flex-col items-center justify-center gap-1 text-[12px] font-medium", active ? "text-fg" : "text-muted")}>
+                  <span className={cn("flex h-8 w-12 items-center justify-center rounded-full", sell ? "bg-accent text-accent-fg" : active ? "bg-surface-2" : "")}>
+                    <item.icon className="h-5 w-5" strokeWidth={active || sell ? 2.2 : 1.8} />
+                  </span>
+                  <span className="max-w-full truncate px-1">{SHORT[item.href] ?? t(item.label)}</span>
+                </Link>
+              </li>
+            );
+          })}
+          <li className="flex-1">
+            <button onClick={() => setOpen(true)} className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[12px] font-medium text-muted" aria-haspopup="dialog">
+              <span className="flex h-8 w-12 items-center justify-center rounded-full"><Menu className="h-5 w-5" /></span>
+              {t("More")}
+            </button>
+          </li>
+        </ul>
+      </nav>
+      {open ? <MenuSheet permissions={permissions} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }

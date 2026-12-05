@@ -3,7 +3,7 @@ import { cn } from "@/lib/text";
 import { FieldError } from "./form-client";
 
 const control =
-  "w-full rounded-sm border border-border-strong/70 bg-surface px-3 text-sm text-fg placeholder:text-subtle transition-colors hover:border-fg/35 focus:border-fg focus:outline-none focus:ring-2 focus:ring-signal/25 disabled:opacity-60 aria-[invalid=true]:border-danger";
+  "ab-control w-full rounded-sm border border-border-strong/70 bg-surface px-3 text-sm text-fg placeholder:text-subtle transition-colors hover:border-fg/35 focus:border-fg focus:outline-none focus:ring-2 focus:ring-signal/25 disabled:opacity-60 aria-[invalid=true]:border-danger";
 
 const LTR_TYPES = new Set(["email", "password", "tel", "number", "url"]);
 
