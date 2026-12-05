@@ -1,0 +1,23 @@
+/** Error messages shared across the app. */
+export const errors: Record<string, string> = {
+  "Something went wrong. Nothing was saved. (ref {ref})": "کچھ غلط ہو گیا۔ کچھ بھی محفوظ نہیں ہوا۔ (حوالہ {ref})",
+  "Some fields need attention.": "کچھ خانوں کو درست کرنا ہے۔",
+  "Please sign in to continue.": "آگے بڑھنے کے لیے سائن اِن کریں۔",
+  "You do not have permission to do that.": "آپ کو یہ کرنے کی اجازت نہیں ہے۔",
+  "Not found.": "نہیں ملا۔",
+  "Too many attempts. Please wait a moment and try again.": "بہت زیادہ کوششیں ہو گئیں۔ تھوڑی دیر رکیں اور دوبارہ کوشش کریں۔",
+  "We couldn't send the email just now. Please try again in a minute.": "ابھی ای میل نہیں جا سکی۔ ایک منٹ بعد دوبارہ کوشش کریں۔",
+  "Unexpected server error (ref {ref}).": "سرور میں غیر متوقع خرابی (حوالہ {ref})۔",
+  "Cross-site request rejected.": "کسی دوسری سائٹ سے آئی درخواست رد کر دی گئی۔",
+  "Something went wrong": "کچھ غلط ہو گیا",
+  "Nothing you entered was lost on our side. If you were saving something, check whether it went through before trying again.": "آپ کا لکھا ہوا ہماری طرف سے ضائع نہیں ہوا۔ اگر آپ کچھ محفوظ کر رہے تھے تو دوبارہ کوشش سے پہلے دیکھ لیں کہ وہ محفوظ ہوا یا نہیں۔",
+  "Reference: {ref}": "حوالہ: {ref}",
+  "Try again": "دوبارہ کوشش کریں",
+  "We couldn't find that page": "یہ صفحہ نہیں ملا",
+  "It may have been moved, or the record belongs to a different business.": "ہو سکتا ہے یہ ہٹا دیا گیا ہو، یا یہ ریکارڈ کسی دوسرے کاروبار کا ہو۔",
+  "Go to overview": "جائزہ پر جائیں",
+  "No access": "رسائی نہیں",
+  "Your role doesn't include this page": "آپ کے کردار میں یہ صفحہ شامل نہیں",
+  "Ask the business owner or an admin to change your role in Settings → Team if you need access.": "اگر رسائی چاہیے تو کاروبار کے مالک یا ایڈمن سے کہیں کہ سیٹنگز ← ٹیم میں آپ کا کردار بدل دیں۔",
+  "Back": "واپس",
+};

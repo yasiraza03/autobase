@@ -1,26 +1,299 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Autobase design tokens — "Tolerance". See docs/design/VISUAL_DIRECTION.md.
+ * Components use semantic tokens only; never hard-code colours in components.
+ * Theme is chosen by data-theme on <html>, set before first paint by an inline script.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  /* engineered paper + graphite ink */
+  --bg: #f2f0eb;
+  --surface: #fbfaf7;
+  --surface-2: #ece9e2;
+  --surface-3: #e2ded5;
+  --border: #dad6cc;
+  --border-strong: #bdb8ac;
+  --fg: #121416;
+  --fg-muted: #4a4f55;
+  --fg-subtle: #767b81;
+  /* accent = interactive/text (AA on paper); signal = graphic marks only */
+  --accent: #bf3d08;
+  --accent-hover: #a63405;
+  --accent-fg: #ffffff;
+  --accent-soft: #f9e4d8;
+  --signal: #ff5a1f;
+  --ink: #121416;
+  --ink-fg: #f2f0eb;
+  --success: #1e7a4f;
+  --success-soft: #e1efe6;
+  --warning: #915600;
+  --warning-soft: #f6ead2;
+  --danger: #b42318;
+  --danger-soft: #f8e1de;
+  --info: #2f5ba8;
+  --info-soft: #e2e9f4;
+  --focus: #ff5a1f;
+  --grid-line: rgb(18 20 22 / 0.06);
+  --shadow: 0 1px 0 rgb(18 20 22 / 0.04);
+  --shadow-lg: 0 18px 40px -12px rgb(18 20 22 / 0.22), 0 2px 6px rgb(18 20 22 / 0.06);
+  --chart-1: #e0501a;
+  --chart-2: #2f6db5;
+  --chart-3: #2e8a57;
+  --chart-4: #7a52c7;
+  --chart-5: #b07a00;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1012;
+  --surface: #15181b;
+  --surface-2: #1b1f23;
+  --surface-3: #23282d;
+  --border: #262b30;
+  --border-strong: #363c43;
+  --fg: #e9e7e2;
+  --fg-muted: #a3a7ac;
+  --fg-subtle: #767b81;
+  --accent: #ff6a2b;
+  --accent-hover: #ff8250;
+  --accent-fg: #0e0f10;
+  --accent-soft: #2b1810;
+  --signal: #ff6a2b;
+  --ink: #e9e7e2;
+  --ink-fg: #0e1012;
+  --success: #4cc38a;
+  --success-soft: #10261b;
+  --warning: #e8b04a;
+  --warning-soft: #2a2110;
+  --danger: #f26b5e;
+  --danger-soft: #2e1513;
+  --info: #86a8e8;
+  --info-soft: #141f33;
+  --focus: #ff6a2b;
+  --grid-line: rgb(233 231 226 / 0.05);
+  --shadow: 0 1px 0 rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 20px 48px -12px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.4);
+  --chart-1: #f0622a;
+  --chart-2: #6e9be0;
+  --chart-3: #45b57a;
+  --chart-4: #a887f0;
+  --chart-5: #bb8d25;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-signal: var(--signal);
+  --color-ink: var(--ink);
+  --color-ink-fg: var(--ink-fg);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, "Noto Sans", "Noto Nastaliq Urdu", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: var(--shadow);
+  --shadow-pop: var(--shadow-lg);
+  /* machined, not inflated: tighten Tailwind's radius scale */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --ease-precise: cubic-bezier(0.2, 0, 0, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    letter-spacing: -0.006em;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--signal) 28%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  code,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  /* Expanded display face for headlines and hero figures */
+  .font-display {
+    font-family: var(--font-display);
+    font-stretch: 125%;
+    letter-spacing: -0.03em;
+    font-variation-settings: "wdth" 125;
+  }
+  .font-wide {
+    font-stretch: 112%;
+    font-variation-settings: "wdth" 112;
+  }
+  /* Mono caption: sheet codes, labels, metadata */
+  .label-tech {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-subtle);
+  }
+  /* Drawing grid used on marketing/auth surfaces */
+  .bg-drawing-grid {
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .hairline-x {
+    background-image: linear-gradient(90deg, var(--border) 0 100%);
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+  }
+}
+
+@keyframes ab-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ab-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Scroll-linked reveal for marketing sections. CSS only (no JS, no scroll
+   listeners); browsers without scroll timelines simply show the content. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: ab-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Urdu (right-to-left)                                                 */
+/* ------------------------------------------------------------------ */
+:root[lang="ur"] {
+  --font-sans: var(--font-naskh), var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-nastaliq), var(--font-naskh), serif;
+}
+/* Tracking breaks the joins of Arabic-script letters. */
+:root[lang="ur"] body,
+:root[lang="ur"] body * {
+  letter-spacing: normal !important;
+}
+/* Nastaliq is tall and slanted: it needs generous leading and no width axis. */
+:root[lang="ur"] .font-display {
+  font-stretch: normal;
+  font-variation-settings: normal;
+  font-weight: 700;
+  line-height: 1.7 !important;
+}
+:root[lang="ur"] body {
+  line-height: 1.75;
+}
+/* Nastaliq reads larger than Latin at the same size: scale big headings down a little. */
+:root[lang="ur"] h1.font-display,
+:root[lang="ur"] h2.font-display {
+  zoom: 0.8;
+  padding-top: 0.35em;
+}
+/* Small labels: monospace fonts have no joined Urdu letters, and Urdu has no capitals. */
+:root[lang="ur"] .label-tech {
+  font-family: var(--font-naskh), sans-serif;
+  font-size: 12px;
+  line-height: 1.6;
+  text-transform: none;
+}
+/* Codes, part numbers, emails and money stay left-to-right inside Urdu text. */
+:root[lang="ur"] .font-mono,
+:root[lang="ur"] .tabular-nums,
+:root[lang="ur"] input[type="email"],
+:root[lang="ur"] input[type="password"],
+:root[lang="ur"] input[type="tel"],
+:root[lang="ur"] input[type="number"],
+:root[lang="ur"] input[inputmode="numeric"] {
+  font-family: var(--font-archivo), var(--font-naskh), ui-sans-serif, sans-serif;
+}
+:root[lang="ur"] .font-mono {
+  font-family: var(--font-mono);
 }
